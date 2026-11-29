@@ -23,7 +23,7 @@
 | 제출 목록 | `GET /submissions` | 로그인 | Query: `exerciseId`, `language`, 선택 `page`·`size` | 200, 본인 제출 페이지 |
 | 제출 상세 | `GET /submissions/{submissionId}` | 로그인 | 없음 | 200, 본인 제출·채점 결과 |
 
-`jobId`·`submissionId`는 UUID다. 현재 `language` 지원 값은 `c`이며, 선택으로 표시하지 않은 Query는 필수다.
+`jobId`·`submissionId`는 UUID다. 제출에서는 두 값이 같은 채점 작업을 가리킨다. `language`는 `c`·`python`이며 실습별 지원 언어는 `languages` 목록으로 확인한다. 선택으로 표시하지 않은 Query는 필수다.
 
 ## 인증과 변경 요청
 
@@ -47,9 +47,8 @@ POST·DELETE 요청은 먼저 `GET /auth/csrf`로 받은 `headerName`과 `token`
 | `code` | string | 사용자가 작성한 코드 |
 
 - 실행은 `exampleId`(string)를 추가한다. 상세의 `publicExamples[].id`에서 선택한다.
-- 제출은 `referenceViewed`(boolean)를 추가한다. 기준 코드 열람 여부이며, 열람하지 않은 경우 `false`다.
 
-모든 본문 필드는 필수이며 문자열은 공백일 수 없다. 입력·기대값·호출 코드는 서버가 등록된 콘텐츠에서 선택한다. 제출할 때마다 새 제출 원본과 전체 채점 작업을 저장한다.
+모든 본문 필드는 필수이며 문자열은 공백일 수 없다. 입력·기대값·호출 코드는 서버가 등록된 콘텐츠에서 선택한다. 제출할 때마다 원본 코드를 포함한 새 `GRADING` 작업 하나를 저장한다.
 
 ## 오늘의 학습·완료 기록
 
@@ -74,7 +73,7 @@ POST·DELETE 요청은 먼저 `GET /auth/csrf`로 받은 `headerName`과 `token`
 | `year` | 조회 연도 |
 | `days` | 완료 날짜 `learningDate`와 최초 통과 제출 `submissionId` 배열 |
 
-미완료 날짜는 `days`에 포함하지 않는다. 연결된 제출이 없으면 `submissionId`는 null이다. 연도 변경은 누적·연속 일수에 영향을 주지 않는다.
+미완료 날짜는 `days`에 포함하지 않는다. 연도 변경은 누적·연속 일수에 영향을 주지 않는다.
 
 ## 콘텐츠·제출 응답
 
@@ -82,10 +81,10 @@ POST·DELETE 요청은 먼저 `GET /auth/csrf`로 받은 `headerName`과 `token`
 | --- | --- |
 | 학습 분류 | `id`, `label`, `categories`(소속 콘텐츠 분류 코드 배열) |
 | 학습 항목 요약 | `id`, `contentVersion`, `title`, `description`, `category`, `languages`, `contract`, `criteria` |
-| 학습 상세 | `id`, `version`, `title`, `description`, `category`, `language`, `standard`, `learning`, `contract`, `criteria`, `starterCode`, `publicExamples` |
+| 학습 상세 | `id`, `version`, `title`, `description`, `category`, `language`, `languages`, `standard`, `learning`, `contract`, `criteria`, `starterCode`, `publicExamples` |
 | 기준 코드 | `exerciseId`, `contentVersion`, `language`, `code` |
 | 제출 페이지 | `content`(제출 요약 배열), `page`, `size`, `totalElements`, `totalPages` |
-| 제출 요약 | `submissionId`, `exerciseId`, `contentVersion`, `language`, `referenceViewed`, `submittedAt`, `job` |
+| 제출 요약 | `submissionId`, `exerciseId`, `contentVersion`, `language`, `submittedAt`, `job` |
 | 작업 요약 | `jobId`, `status`, `passedCriteria`, `totalCriteria` |
 | 제출 상세 | 제출 메타데이터와 `code`, 전체 작업 결과 `job` |
 

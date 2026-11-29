@@ -53,6 +53,7 @@ cp .env.example .env
 # .env 수정 후 실행
 docker compose up -d postgres
 docker build -t algosteady-runner-c:14.4.0 runners/c
+docker build -t algosteady-runner-python:3.14.10 runners/python
 ```
 
 **2. 백엔드 실행**
@@ -140,6 +141,7 @@ export SPRING_PROFILES_ACTIVE=dev
 | 2026-10-29 | 서버 기준 일일 학습 배정, 제출 접수 시각 기준의 회원별 완료 저장·조회, 홈 완료 표시 구현 |
 | 2026-11-05 | 마이페이지 오늘 완료·연속·누적 현황, 연도별 잔디와 최초 통과 제출 상세 연결 구현 |
 | 2026-11-06 | 회원탈퇴·본인 기록 삭제·세션 만료, 오늘의 학습 진행 상태 및 통과 문구 정리 |
+| 2026-11-26 | 전체 학습 56개에 Python 코드·규격·테스트 연결, 언어별 실행·제출·기록 조회 지원 |
 
 ## 문서
 

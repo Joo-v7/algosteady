@@ -34,12 +34,12 @@ function ExercisePage({ member }: { member: Member | null }) {
     const navigate = useNavigate()
     const { exerciseId } = useParams()
     const [searchParams, setSearchParams] = useSearchParams()
+    const language = searchParams.get('language') ?? 'c'
     const activeTab = searchParams.get('tab') === 'training' ? 'training' : 'learning'
     const [stepIndex, setStepIndex] = useState(0)
     const [code, setCode] = useState('')
     const [saveError, setSaveError] = useState('')
     const [referenceOpen, setReferenceOpen] = useState(false)
-    const [referenceViewed, setReferenceViewed] = useState(false)
     const [exampleIndex, setExampleIndex] = useState(0)
     const [exercise, setExercise] = useState<ExerciseDetails | null>(null)
     const [exerciseGroups, setExerciseGroups] = useState<ExerciseGroup[]>([])
@@ -56,29 +56,49 @@ function ExercisePage({ member }: { member: Member | null }) {
     const [runBusy, setRunBusy] = useState(false)
     const [requestKind, setRequestKind] = useState<'RUN' | 'GRADING' | null>(null)
     const requests = useRef<AbortController | null>(null)
-    const draftKey = exercise ? `algosteady:${exercise.id}:${exercise.version}:c:draft` : ''
+    const loadedExerciseId = useRef<string | null>(null)
+    const languageChanging = Boolean(exercise && exercise.language !== language)
+    const draftKey = exercise ? `algosteady:${exercise.id}:${exercise.version}:${exercise.language}:draft` : ''
     const memberSuffix = member ? `:member:${member.id}` : ''
-    const jobKey = exercise ? `algosteady:${exercise.id}:${exercise.version}:c${memberSuffix}:last-job` : ''
+    const jobKey = exercise ? `algosteady:${exercise.id}:${exercise.version}:${exercise.language}${memberSuffix}:last-job` : ''
 
-    const gradingJobKey = exercise && member ? `algosteady:${exercise.id}:${exercise.version}:c${memberSuffix}:last-grading-job` : ''
+    const gradingJobKey = exercise && member ? `algosteady:${exercise.id}:${exercise.version}:${exercise.language}${memberSuffix}:last-grading-job` : ''
 
-    // 과제 조회 및 저장된 초안·마지막 작업 복구, URL 변경 시 요청 취소
+    // 분류 목록은 언어 전환과 별도로 조회
+    useEffect(() => {
+        const controller = new AbortController()
+        getExerciseGroups(controller.signal)
+            .then(groups => {
+                if (!controller.signal.aborted) {
+                    setExerciseGroups(groups)
+                }
+            })
+            .catch(error => {
+                if (!controller.signal.aborted) {
+                    setContentError(error.message)
+                }
+            })
+        return () => controller.abort()
+    }, [])
+
+    // 언어별 콘텐츠와 초안·결과 교체, 같은 실습의 시각화 단계 유지
     useEffect(() => {
         const controller = new AbortController()
         requests.current = controller
+        setContentError('')
 
-        Promise.all([getExercise(exerciseId ?? '', controller.signal), getExerciseGroups(controller.signal)])
-            .then(([content, groups]) => {
+        getExercise(exerciseId ?? '', controller.signal, language)
+            .then(content => {
                 if (controller.signal.aborted) {
                     return
                 }
+                const sameExercise = loadedExerciseId.current === content.id
+                loadedExerciseId.current = content.id
                 setExercise(content)
-                setExerciseGroups(groups)
                 setContentError('')
-                setStepIndex(0)
+                setStepIndex(index => sameExercise ? Math.min(index, content.learning.steps.length - 1) : 0)
                 setExampleIndex(0)
                 setReferenceOpen(false)
-                setReferenceViewed(false)
                 setReferenceCode('')
                 setReferenceLoading(false)
                 setReferenceError('')
@@ -92,10 +112,10 @@ function ExercisePage({ member }: { member: Member | null }) {
                 let savedJob = null
                 let savedGradingJob = null
                 try {
-                    draft = localStorage.getItem(`algosteady:${content.id}:${content.version}:c:draft`) ?? draft
-                    savedJob = localStorage.getItem(`algosteady:${content.id}:${content.version}:c${memberSuffix}:last-job`)
+                    draft = localStorage.getItem(`algosteady:${content.id}:${content.version}:${content.language}:draft`) ?? draft
+                    savedJob = localStorage.getItem(`algosteady:${content.id}:${content.version}:${content.language}${memberSuffix}:last-job`)
                     if (member) {
-                        savedGradingJob = localStorage.getItem(`algosteady:${content.id}:${content.version}:c${memberSuffix}:last-grading-job`)
+                        savedGradingJob = localStorage.getItem(`algosteady:${content.id}:${content.version}:${content.language}${memberSuffix}:last-grading-job`)
                     }
                 } catch {
                     setSaveError('브라우저 저장소를 사용할 수 없습니다.')
@@ -112,11 +132,11 @@ function ExercisePage({ member }: { member: Member | null }) {
             })
 
         return () => controller.abort()
-    }, [exerciseId, memberSuffix, member])
+    }, [exerciseId, language, memberSuffix, member])
 
     // 실행·제출별 독립 조회, 한쪽 실패 시 다른 쪽 폴링 유지
     useEffect(() => {
-        if ((!jobId && !gradingJobId) || !exercise || exercise.id !== exerciseId) {
+        if ((!jobId && !gradingJobId) || !exercise || exercise.id !== exerciseId || exercise.language !== language) {
             return
         }
         const controller = new AbortController()
@@ -130,7 +150,7 @@ function ExercisePage({ member }: { member: Member | null }) {
                     return
                 }
                 // 현재 과제의 작업만 해당 결과 영역에 반영
-                if (result.exerciseId !== exercise!.id || result.contentVersion !== exercise!.version || result.language !== 'c') {
+                if (result.exerciseId !== exercise!.id || result.contentVersion !== exercise!.version || result.language !== language) {
                     throw new Error('현재 실습과 실행 작업의 정보가 다릅니다.')
                 }
                 if (id === jobId) {
@@ -198,10 +218,13 @@ function ExercisePage({ member }: { member: Member | null }) {
             controller.abort()
             timers.forEach(timer => clearTimeout(timer))
         }
-    }, [jobId, gradingJobId, exercise, exerciseId, jobKey, gradingJobKey, member])
+    }, [jobId, gradingJobId, exercise, exerciseId, language, jobKey, gradingJobKey, member])
 
     // 공개 예제 실행 또는 전체 테스트 채점 제출 등록
     async function handleRun(kind: 'RUN' | 'GRADING') {
+        if (languageChanging) {
+            return
+        }
         if (kind === 'GRADING' && !member) {
             navigate('/login')
             return
@@ -225,14 +248,13 @@ function ExercisePage({ member }: { member: Member | null }) {
                 ? await createSubmission({
                     exerciseId: exercise.id,
                     contentVersion: exercise.version,
-                    language: 'c',
-                    code,
-                    referenceViewed
+                    language: exercise.language,
+                    code
                 }, signal)
                 : await createRun({
                     exerciseId: exercise.id,
                     contentVersion: exercise.version,
-                    language: 'c',
+                    language: exercise.language,
                     code,
                     exampleId: exercise.publicExamples[exampleIndex].id
                 }, signal)
@@ -266,6 +288,9 @@ function ExercisePage({ member }: { member: Member | null }) {
 
     // 작성 코드의 브라우저 초안 저장
     function handleCodeChange(value: string) {
+        if (languageChanging) {
+            return
+        }
         setCode(value)
         try {
             localStorage.setItem(draftKey, value)
@@ -275,8 +300,11 @@ function ExercisePage({ member }: { member: Member | null }) {
         }
     }
 
-    // 기준 코드 조회 및 표시·열람 여부 갱신
+    // 기준 코드 조회 및 표시
     async function handleReferenceToggle() {
+        if (languageChanging) {
+            return
+        }
         if (referenceOpen) {
             setReferenceOpen(false)
             return
@@ -288,13 +316,12 @@ function ExercisePage({ member }: { member: Member | null }) {
         setReferenceLoading(true)
         setReferenceError('')
         try {
-            const reference = await getReference(exercise.id, exercise.version, signal)
+            const reference = await getReference(exercise.id, exercise.version, signal, exercise.language)
             if (signal.aborted) {
                 return
             }
             setReferenceCode(reference.code)
             setReferenceOpen(true)
-            setReferenceViewed(true)
         } catch (error) {
             if (!signal.aborted) {
                 setReferenceError(error instanceof Error ? error.message : '기준 코드를 조회하지 못했습니다.')
@@ -317,7 +344,7 @@ function ExercisePage({ member }: { member: Member | null }) {
         setSearchParams(params)
     }
 
-    if (contentError || !exercise || exerciseId !== exercise.id) {
+    if (!exercise || exerciseId !== exercise.id) {
         return (
             <main className="workspace">
                 <section className="panel unavailable-page">
@@ -329,6 +356,8 @@ function ExercisePage({ member }: { member: Member | null }) {
         )
     }
 
+    const languageLabel = exercise.language === 'python' ? 'Python 3.14' : 'C17'
+    const submissionFilename = exercise.language === 'python' ? 'submission.py' : 'submission.c'
     const publicExamples = exercise.publicExamples
     const example = publicExamples[exampleIndex]
     const executedExampleIndex = publicExamples.findIndex(item => item.id === job?.exampleId)
@@ -405,11 +434,28 @@ function ExercisePage({ member }: { member: Member | null }) {
                     <div className="eyebrow">{presentation.family}</div>
                     <h1>
                         {exercise.title}
-                        <span className="language-badge">C17</span>
+                        <span className="language-badge">{languageLabel}</span>
                     </h1>
                     <p>{presentation.introduction}</p>
                 </div>
-                <Link className="primary-button" to={`/exercises/${exerciseId}/submissions`}>제출 기록 <span aria-hidden="true">→</span></Link>
+                <div className="language-switch">
+                    <label className="language-select">
+                        <span className="sr-only">구현 언어</span>
+                        <span className="catalog-select">
+                            <select aria-label="구현 언어" value={language} onChange={event => {
+                                const params = new URLSearchParams(searchParams)
+                                params.set('language', event.target.value)
+                                setSearchParams(params)
+                            }}>
+                                {exercise.languages.map(item => <option key={item} value={item}>{item === 'python' ? 'Python 3.14' : 'C17'}</option>)}
+                            </select>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+                        </span>
+                    </label>
+                    {languageChanging && !contentError && <span className="language-status" role="status">불러오는 중…</span>}
+                    {contentError && <span className="language-status" role="alert">{contentError}</span>}
+                </div>
+                <Link className="primary-button" to={`/exercises/${exerciseId}/submissions?language=${exercise.language}`}>제출 기록 <span aria-hidden="true">→</span></Link>
             </section>
 
             {/* 학습·실습 탭 */}
@@ -510,7 +556,7 @@ function ExercisePage({ member }: { member: Member | null }) {
                             <section className="panel training-intro">
                                 <div className="section-label">이제, 직접 작성해 보세요</div>
                                 <h2>선언 아래에 함수 전체를 구현하세요.</h2>
-                                <p>{exercise.contract.scope} 입력 처리와 <code>main()</code>은 테스트 호출 코드가 담당합니다.</p>
+                                <p>{exercise.contract.scope} 입력 처리와 함수 호출은 테스트 호출 코드가 담당합니다.</p>
                             </section>
 
                             {/* 입출력 예제 */}
@@ -518,7 +564,7 @@ function ExercisePage({ member }: { member: Member | null }) {
                                 <div className="panel-heading">
                                     <h2>입출력 예제</h2>
                                     <label className="sr-only" htmlFor="example-select">예제 선택</label>
-                                    <select id="example-select" value={exampleIndex} onChange={event => setExampleIndex(Number(event.target.value))}>
+                                    <select id="example-select" disabled={languageChanging} value={exampleIndex} onChange={event => setExampleIndex(Number(event.target.value))}>
                                         {publicExamples.map((item, index) => (
                                             <option key={item.id} value={index}>예제 {index + 1}</option>
                                         ))}
@@ -540,23 +586,25 @@ function ExercisePage({ member }: { member: Member | null }) {
                             <section className="panel editor-panel">
                                 <div className="editor-heading">
                                     <div className="editor-file">
-                                        <span><span className="file-dot" />submission.c</span>
-                                        <span>C17 · 시작 코드 제공</span>
+                                        <span><span className="file-dot" />{submissionFilename}</span>
+                                        <span>{languageLabel} · 시작 코드 제공</span>
                                     </div>
                                     <div className="execution-actions">
-                                        <button className="secondary-button" disabled={runBusy} onClick={() => handleRun('RUN')}>{runBusy && resultKind === 'RUN' ? '실행 중…' : '실행'}</button>
-                                        <button className="primary-button" disabled={runBusy} onClick={() => handleRun('GRADING')}>{runBusy && resultKind === 'GRADING' ? '채점 중…' : '제출'}</button>
+                                        <button className="secondary-button" disabled={runBusy || languageChanging} onClick={() => handleRun('RUN')}>{runBusy && resultKind === 'RUN' ? '실행 중…' : '실행'}</button>
+                                        <button className="primary-button" disabled={runBusy || languageChanging} onClick={() => handleRun('GRADING')}>{runBusy && resultKind === 'GRADING' ? '채점 중…' : '제출'}</button>
                                     </div>
                                 </div>
                                 <div className="code-editor">
                                     <Editor
                                         height="490px"
-                                        language="c"
+                                        language={exercise.language}
+                                        path={`${exercise.id}/${submissionFilename}`}
                                         value={code}
                                         onChange={value => handleCodeChange(value ?? '')}
                                         loading="편집기를 불러오는 중입니다."
                                         options={{
-                                            ariaLabel: `C ${categoryLabel} 구현 코드`,
+                                            readOnly: languageChanging,
+                                            ariaLabel: `${languageLabel} ${categoryLabel} 구현 코드`,
                                             fontSize: 13,
                                             fontFamily: '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
                                             lineNumbers: 'on',
@@ -603,7 +651,7 @@ function ExercisePage({ member }: { member: Member | null }) {
                                     aria-expanded={referenceOpen}
                                     aria-controls="reference-code"
                                     onClick={handleReferenceToggle}
-                                    disabled={referenceLoading}
+                                    disabled={referenceLoading || languageChanging}
                                 >
                                     {referenceOpen ? '코드 접기' : '기준 코드 보기'}
                                 </button>
@@ -659,7 +707,7 @@ function ExercisePage({ member }: { member: Member | null }) {
 
             <footer className="workspace-footer">
                 <span>작은 매일이 쌓여, 단단한 기반이 됩니다.</span>
-                <span>Algosteady · C 구현 실습</span>
+                <span>Algosteady · {languageLabel} 구현 실습</span>
             </footer>
         </main>
     )

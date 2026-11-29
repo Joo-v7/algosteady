@@ -101,7 +101,7 @@ class ExerciseCategoryPostgresTests {
         entityManager.createNativeQuery("UPDATE exercise_category SET label = :label, display_order = 0 WHERE id = 'stack'")
                 .setParameter("label", "스택 분류 변경")
                 .executeUpdate();
-        entityManager.createNativeQuery("UPDATE exercise_category_member SET category_id = 'stack' WHERE content_category = 'dp'").executeUpdate();
+        entityManager.createNativeQuery("UPDATE exercise_category_mapping SET category_id = 'stack' WHERE content_category = 'dp'").executeUpdate();
         entityManager.clear();
 
         // when / then

@@ -1,6 +1,7 @@
 package com.algosteady.member;
 
 import com.algosteady.judging.domain.ExecutionJob;
+import com.algosteady.exercise.service.ExerciseService;
 import com.algosteady.judging.domain.ExecutionTestResult;
 import com.algosteady.judging.repository.ExecutionJobRepository;
 import com.algosteady.judging.repository.ExecutionTestResultRepository;
@@ -14,9 +15,7 @@ import com.algosteady.learning.repository.DailyLearningRepository;
 import com.algosteady.member.repository.MemberRepository;
 import com.algosteady.member.domain.Member;
 import com.algosteady.member.service.MemberService;
-import com.algosteady.training.domain.Submission;
 import com.algosteady.training.dto.request.SubmissionRequestDto;
-import com.algosteady.training.repository.SubmissionRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,6 +81,9 @@ class MemberWithdrawalPostgresTests {
     private MemberService memberService;
 
     @Autowired
+    private ExerciseService exerciseService;
+
+    @Autowired
     private MemberRepository memberRepository;
 
     @Autowired
@@ -89,9 +91,6 @@ class MemberWithdrawalPostgresTests {
 
     @Autowired
     private ExecutionTestResultRepository executionTestResultRepository;
-
-    @Autowired
-    private SubmissionRepository submissionRepository;
 
     @Autowired
     private DailyLearningRepository dailyLearningRepository;
@@ -116,12 +115,14 @@ class MemberWithdrawalPostgresTests {
 
     private MockMvc mockMvc;
     private UUID memberId;
+    private String factorialVersion;
     private UUID otherMemberId;
     private DefaultOAuth2User user;
     private final LocalDate date = LocalDate.of(2026, 8, 17);
 
     @BeforeEach
     void setUp() {
+        factorialVersion = exerciseService.findDetails("recursion-factorial", "c").getVersion();
         memberId = memberService.login("test", UUID.randomUUID().toString(), "withdraw@example.com", "탈퇴 회원").getId();
         otherMemberId = memberService.login("test", UUID.randomUUID().toString(), "other@example.com", "다른 회원").getId();
         user = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")), Map.of("member_id", memberId.toString()), "member_id");
@@ -141,7 +142,7 @@ class MemberWithdrawalPostgresTests {
         dailyLearningRepository.assign(date, "recursion-factorial");
         dailyLearningCompletionRepository.complete(memberId, date, completed.getId(), Instant.now());
         dailyLearningCompletionRepository.complete(otherMemberId, date, otherJob.getId(), Instant.now());
-        ExecutionJob publicRun = executionJobRepository.save(ExecutionJob.create("recursion-factorial", "1.0.0", "c", "code", "example"));
+        ExecutionJob publicRun = executionJobRepository.save(ExecutionJob.create("recursion-factorial", factorialVersion, "c", "code", "example"));
         MockHttpSession currentSession = new MockHttpSession();
         MockHttpSession otherSession = new MockHttpSession();
         sessionRegistry.registerNewSession(currentSession.getId(), user);
@@ -160,7 +161,6 @@ class MemberWithdrawalPostgresTests {
         for (ExecutionJob job : List.of(completed, queued, running)) {
             Assertions.assertFalse(executionJobRepository.existsById(job.getId()));
             Assertions.assertTrue(executionTestResultRepository.findAllByJobId(job.getId()).isEmpty());
-            Assertions.assertTrue(submissionRepository.findLinksByMemberIdAndJobIds(memberId, List.of(job.getId())).isEmpty());
         }
         Assertions.assertTrue(dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, date).isEmpty());
         Assertions.assertTrue(memberRepository.existsById(otherMemberId));
@@ -206,10 +206,9 @@ class MemberWithdrawalPostgresTests {
         entityManager.clear();
         SubmissionRequestDto request = SubmissionRequestDto.builder()
                 .exerciseId("recursion-factorial")
-                .contentVersion("1.0.0")
+                .contentVersion(factorialVersion)
                 .language("c")
                 .code("code")
-                .referenceViewed(false)
                 .build();
 
         // when / then
@@ -305,20 +304,20 @@ class MemberWithdrawalPostgresTests {
     }
 
     /**
-     * 지정한 상태의 회원 채점 작업과 제출 저장
+     * 제출 원본을 포함한 지정 상태의 회원 채점 작업 저장
      * @param owner 제출한 회원 ID
      * @param status 저장할 작업 상태
      * @return 저장된 채점 작업
      */
     private ExecutionJob saveGrading(UUID owner, ExecutionJob.Status status) {
-        ExecutionJob job = ExecutionJob.createGrading(owner, "recursion-factorial", "1.0.0", "c", "code", Instant.now());
+        ExecutionJob job = ExecutionJob.createGrading(owner, "recursion-factorial", factorialVersion, "c", "code", Instant.now());
         if (status == ExecutionJob.Status.RUNNING) {
             job.markRunning();
         } else if (status == ExecutionJob.Status.COMPLETED) {
             job.complete("{}", false);
         }
         executionJobRepository.save(job);
-        submissionRepository.save(Submission.create(owner, "recursion-factorial", "1.0.0", "c", "code", false, job.getId(), job.getQueuedAt()));
+
         executionTestResultRepository.save(ExecutionTestResult.create(job.getId(), "test", "{}", true));
         return job;
     }

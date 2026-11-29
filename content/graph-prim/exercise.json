@@ -1,5 +1,6 @@
 {
   "id": "graph-prim",
+  "displayOrder": 6,
   "version": "1.0.0",
   "title": "프림 — 최소 신장 트리",
   "category": "graph",
@@ -469,6 +470,97 @@
         "description": "INIT n으로 초기화하고 EDGE u v weight로 무방향 간선을 추가·갱신합니다. MST start로 계산합니다. 성공 시 MST 간선수 비용합, 연결 실패 시 DISCONNECTED를 출력합니다.",
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "prim",
+            "description": "start에서 시작해 선택한 간선을 mst의 앞부분에 저장하고 n-1을 반환합니다. 정점 하나이면 0, 연결되지 않으면 -1입니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "GraphType",
+            "description": "정점 수 n과 50×50 가중치 행렬 weight를 보관합니다. 간선이 없으면 INF, 대각선은 0입니다."
+          },
+          {
+            "name": "Edge",
+            "description": "출발 start, 도착 end, 가중치 weight를 보관합니다."
+          },
+          {
+            "name": "get_min_vertex",
+            "description": "선택되지 않은 정점 중 거리 또는 연결 비용이 최소인 정점을 고르는 보조 함수를 제공합니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 그래프 표현",
+            "description": "Python 리스트의 행렬과 노드 객체로 그래프 연결을 표현합니다."
+          }
+        ]
+      },
+      "contract": {
+        "scope": "제공된 자료형과 선언에 맞춰 1개 함수를 구현합니다. 입력 처리와 보조 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "prim",
+            "signature": "def prim(g: GraphType, start: int, mst: list[Edge | None]) -> int",
+            "behavior": "start에서 시작해 선택한 간선을 mst의 앞부분에 저장하고 n-1을 반환합니다. 정점 하나이면 0, 연결되지 않으면 -1입니다."
+          }
+        ],
+        "requirements": [
+          "무방향 가중치 단순 그래프이며 정점은 1~50개, 번호는 0~n-1입니다. 자기 간선은 없으며 같은 간선의 재입력은 비용을 갱신합니다.",
+          "가중치는 -1,000,000~1,000,000이며 0과 음수도 포함합니다. 비용 합은 주어진 정수 범위입니다.",
+          "mst는 n-1개 간선을 저장할 공간을 제공합니다. 연결 실패 시 일부 기록은 허용하지만 배열 범위는 지켜야 합니다.",
+          "동률 가중치에서 어떤 최소 신장 트리를 선택해도 통과합니다. 그래프의 정점·간선·비용은 보존합니다. 시작 정점은 유효합니다.",
+          "정상 연산은 순회 함수 외에는 출력하지 않습니다. 입력 처리와 보조 출력은 사이트가 담당합니다."
+        ],
+        "assessmentScope": "반환값·출력·원본 보존과 그래프 구조를 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
+      },
+      "criteria": [
+        {
+          "id": "basic",
+          "order": 1,
+          "title": "기본 신장 트리",
+          "description": "모든 정점을 최소 비용으로 연결합니다."
+        },
+        {
+          "id": "cycles",
+          "order": 2,
+          "title": "사이클·최소 비용",
+          "description": "사이클을 피하고 더 저렴한 연결을 선택합니다."
+        },
+        {
+          "id": "weights",
+          "order": 3,
+          "title": "0·음수·동률 가중치",
+          "description": "가중치와 신장 트리의 비유일성을 처리합니다."
+        },
+        {
+          "id": "disconnected",
+          "order": 4,
+          "title": "연결되지 않은 그래프",
+          "description": "신장 트리가 없으면 -1을 반환합니다."
+        },
+        {
+          "id": "boundary",
+          "order": 5,
+          "title": "정점·간선 경계",
+          "description": "최대 50개 정점과 조밀한 그래프를 처리합니다."
+        },
+        {
+          "id": "repeat",
+          "order": 6,
+          "title": "반복 호출·그래프 보존",
+          "description": "반복 호출과 간선 비용 변경 후에도 정확히 계산합니다."
+        }
+      ]
     }
   }
 }

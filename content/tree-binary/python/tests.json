@@ -1,0 +1,206 @@
+[
+  {
+    "id": "leaf-one",
+    "criterionId": "leaf",
+    "public": false,
+    "description": "양쪽 None 단말 노드",
+    "input": "NODE 0 10 -1 -1\nSHAPE 0\nLINKS 0\n",
+    "expected": {
+      "stdout": "SHAPE 10(#,#)\nLINKS -1 -1\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "leaf-zero",
+    "criterionId": "leaf",
+    "public": false,
+    "description": "값 0을 가진 단말",
+    "input": "NODE 0 0 -1 -1\nSHAPE 0\nLINKS 0\n",
+    "expected": {
+      "stdout": "SHAPE 0(#,#)\nLINKS -1 -1\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "leaf-values",
+    "criterionId": "leaf",
+    "public": false,
+    "description": "음수와 입력 범위 경계",
+    "input": "NODE 0 -1000000 -1 -1\nNODE 1 1000000 -1 -1\nSHAPE 0\nSHAPE 1\n",
+    "expected": {
+      "stdout": "SHAPE -1000000(#,#)\nSHAPE 1000000(#,#)\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "left-one",
+    "criterionId": "left",
+    "public": false,
+    "description": "왼쪽 자식만 연결",
+    "input": "NODE 0 20 -1 -1\nNODE 1 10 0 -1\nSHAPE 1\nLINKS 1\n",
+    "expected": {
+      "stdout": "SHAPE 10(20(#,#),#)\nLINKS 0 -1\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "left-chain",
+    "criterionId": "left",
+    "public": false,
+    "description": "왼쪽으로 이어진 서브트리",
+    "input": "NODE 0 3 -1 -1\nNODE 1 2 0 -1\nNODE 2 1 1 -1\nSHAPE 2\nLINKS 2\n",
+    "expected": {
+      "stdout": "SHAPE 1(2(3(#,#),#),#)\nLINKS 1 -1\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "right-one",
+    "criterionId": "right",
+    "public": false,
+    "description": "오른쪽 자식만 연결",
+    "input": "NODE 0 20 -1 -1\nNODE 1 10 -1 0\nSHAPE 1\nLINKS 1\n",
+    "expected": {
+      "stdout": "SHAPE 10(#,20(#,#))\nLINKS -1 0\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "right-chain",
+    "criterionId": "right",
+    "public": false,
+    "description": "오른쪽으로 이어진 서브트리",
+    "input": "NODE 0 3 -1 -1\nNODE 1 2 -1 0\nNODE 2 1 -1 1\nSHAPE 2\nLINKS 2\n",
+    "expected": {
+      "stdout": "SHAPE 1(#,2(#,3(#,#)))\nLINKS -1 1\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "both-example",
+    "criterionId": "both",
+    "public": true,
+    "description": "기존 두 노드를 좌우 자식으로 연결",
+    "input": "NODE 0 20 -1 -1\nNODE 1 30 -1 -1\nNODE 2 10 0 1\nSHAPE 2\nLINKS 2\n",
+    "expected": {
+      "stdout": "SHAPE 10(20(#,#),30(#,#))\nLINKS 0 1\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "both-subtrees",
+    "criterionId": "both",
+    "public": false,
+    "description": "두 서브트리의 좌우 위치",
+    "input": "NODE 0 4 -1 -1\nNODE 1 2 0 -1\nNODE 2 5 -1 -1\nNODE 3 3 -1 2\nNODE 4 1 1 3\nSHAPE 4\nLINKS 4\n",
+    "expected": {
+      "stdout": "SHAPE 1(2(4(#,#),#),3(#,5(#,#)))\nLINKS 1 3\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "both-equal-values",
+    "criterionId": "both",
+    "public": false,
+    "description": "같은 값도 다른 자식 참조",
+    "input": "NODE 5 7 -1 -1\nNODE 9 7 -1 -1\nNODE 2 7 9 5\nSHAPE 2\nLINKS 2\n",
+    "expected": {
+      "stdout": "SHAPE 7(7(#,#),7(#,#))\nLINKS 9 5\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "preserves-children",
+    "criterionId": "preservation",
+    "public": false,
+    "description": "부모 생성 후 기존 자식 보존",
+    "input": "NODE 0 20 -1 -1\nNODE 1 30 -1 -1\nNODE 2 10 0 1\nSHAPE 0\nLINKS 0\nSHAPE 1\nLINKS 1\nSHAPE 2\n",
+    "expected": {
+      "stdout": "SHAPE 20(#,#)\nLINKS -1 -1\nSHAPE 30(#,#)\nLINKS -1 -1\nSHAPE 10(20(#,#),30(#,#))\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "preserves-subtree",
+    "criterionId": "preservation",
+    "public": false,
+    "description": "새 루트 연결 후 기존 서브트리 유지",
+    "input": "NODE 0 20 -1 -1\nNODE 1 30 -1 -1\nNODE 2 10 0 1\nNODE 3 40 2 -1\nSHAPE 2\nLINKS 2\nSHAPE 3\n",
+    "expected": {
+      "stdout": "SHAPE 10(20(#,#),30(#,#))\nLINKS 0 1\nSHAPE 40(10(20(#,#),30(#,#)),#)\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "preserves-addresses",
+    "criterionId": "preservation",
+    "public": false,
+    "description": "연속 부모 생성 후 자식 참조 유지",
+    "input": "NODE 0 8 -1 -1\nNODE 1 9 -1 0\nNODE 2 10 1 -1\nNODE 3 11 -1 2\nLINKS 1\nLINKS 2\nLINKS 3\nSHAPE 0\n",
+    "expected": {
+      "stdout": "LINKS -1 0\nLINKS 1 -1\nLINKS -1 2\nSHAPE 8(#,#)\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "independent",
+    "criterionId": "independence",
+    "public": false,
+    "description": "별개 트리의 독립성",
+    "input": "NODE 0 20 -1 -1\nNODE 1 30 -1 -1\nNODE 2 10 0 1\nNODE 3 100 -1 -1\nNODE 4 200 -1 3\nSHAPE 2\nSHAPE 4\nLINKS 2\nLINKS 4\n",
+    "expected": {
+      "stdout": "SHAPE 10(20(#,#),30(#,#))\nSHAPE 200(#,100(#,#))\nLINKS 0 1\nLINKS -1 3\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "independent-duplicates",
+    "criterionId": "independence",
+    "public": false,
+    "description": "같은 값의 루트와 자식을 참조로 구분",
+    "input": "NODE 0 0 -1 -1\nNODE 1 0 0 -1\nNODE 2 0 -1 -1\nNODE 3 0 -1 2\nLINKS 1\nLINKS 3\n",
+    "expected": {
+      "stdout": "LINKS 0 -1\nLINKS -1 2\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "reuse-clear",
+    "criterionId": "reuse",
+    "public": false,
+    "description": "정리한 ID로 새 트리 생성",
+    "input": "NODE 0 20 -1 -1\nNODE 1 30 -1 -1\nNODE 2 10 0 1\nCLEAR\nNODE 0 99 -1 -1\nSHAPE 0\nLINKS 0\n",
+    "expected": {
+      "stdout": "SHAPE 99(#,#)\nLINKS -1 -1\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  },
+  {
+    "id": "reuse-repeat",
+    "criterionId": "reuse",
+    "public": false,
+    "description": "반복 생성·정리",
+    "input": "NODE 0 0 -1 -1\nCLEAR\nNODE 0 1 -1 -1\nCLEAR\nNODE 0 2 -1 -1\nCLEAR\nNODE 0 3 -1 -1\nCLEAR\nNODE 0 4 -1 -1\nCLEAR\nNODE 0 5 -1 -1\nCLEAR\nNODE 0 6 -1 -1\nCLEAR\nNODE 0 7 -1 -1\nCLEAR\nNODE 0 8 -1 -1\nCLEAR\nNODE 0 9 -1 -1\nCLEAR\nNODE 0 10 -1 -1\nCLEAR\nNODE 0 11 -1 -1\nCLEAR\nNODE 0 50 -1 -1\nSHAPE 0\n",
+    "expected": {
+      "stdout": "SHAPE 50(#,#)\n",
+      "exitCode": 0,
+      "stderrRequired": false
+    }
+  }
+]

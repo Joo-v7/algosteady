@@ -1,6 +1,5 @@
 package com.algosteady.training.dto.response;
 
-import com.algosteady.training.domain.Submission;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,13 +25,13 @@ public class SubmissionResponseDto {
 
     /**
      * 저장된 제출 식별자의 응답 변환
-     * @param submission 저장된 제출 원본
+     * @param jobId 제출 원본을 포함한 채점 작업 ID
      * @return 제출 ID와 작업 ID 응답
      */
-    public static SubmissionResponseDto from(Submission submission) {
+    public static SubmissionResponseDto from(UUID jobId) {
         return SubmissionResponseDto.builder()
-                .submissionId(submission.getId())
-                .jobId(submission.getJobId())
+                .submissionId(jobId)
+                .jobId(jobId)
                 .build();
     }
 }

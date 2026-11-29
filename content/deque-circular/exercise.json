@@ -1,5 +1,6 @@
 {
   "id": "deque-circular",
+  "displayOrder": 1,
   "version": "1.0.0",
   "title": "원형 배열 덱",
   "category": "deque",
@@ -413,6 +414,139 @@
           }
         ],
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "structure": [
+          {
+            "name": "data",
+            "description": "배열 역할을 하는 리스트입니다. 인덱스로 값을 읽고 쓰며 저장 위치는 직접 관리합니다."
+          },
+          {
+            "name": "DequeType",
+            "description": "저장 리스트와 인덱스를 인스턴스별로 관리하는 객체입니다."
+          },
+          {
+            "name": "front · rear",
+            "description": "맨 앞 값 직전 위치와 마지막 값 위치입니다. 원형 구조는 나머지 연산으로 인덱스를 순환시킵니다."
+          }
+        ],
+        "operations": [
+          {
+            "function": "init_deque",
+            "description": "front와 rear를 초기 상태로 설정합니다."
+          },
+          {
+            "function": "is_empty",
+            "description": "빈 상태이면 True, 아니면 False를 반환하며 상태를 바꾸지 않습니다."
+          },
+          {
+            "function": "is_full",
+            "description": "현재 저장 공간이 가득 찼는지 bool로 반환합니다."
+          },
+          {
+            "function": "add_front",
+            "description": "현재 front 칸에 값을 저장한 뒤 front를 한 칸 역방향으로 순환시킵니다. 포화 상태이면 OverflowError를 발생시킵니다."
+          },
+          {
+            "function": "add_rear",
+            "description": "rear를 한 칸 정방향으로 순환시킨 뒤 값을 저장합니다. 포화 상태이면 OverflowError를 발생시킵니다."
+          },
+          {
+            "function": "delete_front",
+            "description": "맨 앞 값을 반환하고 앞쪽 연결 또는 인덱스를 갱신합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "function": "delete_rear",
+            "description": "맨 뒤 값을 반환하고 뒤쪽 연결 또는 인덱스를 갱신합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "function": "get_front",
+            "description": "상태를 바꾸지 않고 맨 앞 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "function": "get_rear",
+            "description": "상태를 바꾸지 않고 맨 뒤 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 collections.deque",
+            "description": "Python의 collections.deque는 양 끝 삽입·삭제를 제공합니다."
+          }
+        ]
+      },
+      "contract": {
+        "scope": "제공된 DequeType을 사용해 9개 함수를 구현합니다.",
+        "booleanResult": {
+          "true": true,
+          "false": false
+        },
+        "functions": [
+          {
+            "name": "init_deque",
+            "signature": "def init_deque(q: DequeType) -> None",
+            "behavior": "front와 rear를 초기 상태로 설정합니다."
+          },
+          {
+            "name": "is_empty",
+            "signature": "def is_empty(q: DequeType) -> bool",
+            "behavior": "빈 상태이면 True, 아니면 False를 반환하며 상태를 바꾸지 않습니다."
+          },
+          {
+            "name": "is_full",
+            "signature": "def is_full(q: DequeType) -> bool",
+            "behavior": "현재 저장 공간이 가득 찼는지 bool로 반환합니다."
+          },
+          {
+            "name": "add_front",
+            "signature": "def add_front(q: DequeType, item: int) -> None",
+            "behavior": "현재 front 칸에 값을 저장한 뒤 front를 한 칸 역방향으로 순환시킵니다. 포화 상태이면 OverflowError를 발생시킵니다."
+          },
+          {
+            "name": "add_rear",
+            "signature": "def add_rear(q: DequeType, item: int) -> None",
+            "behavior": "rear를 한 칸 정방향으로 순환시킨 뒤 값을 저장합니다. 포화 상태이면 OverflowError를 발생시킵니다."
+          },
+          {
+            "name": "delete_front",
+            "signature": "def delete_front(q: DequeType) -> int",
+            "behavior": "맨 앞 값을 반환하고 앞쪽 연결 또는 인덱스를 갱신합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "name": "delete_rear",
+            "signature": "def delete_rear(q: DequeType) -> int",
+            "behavior": "맨 뒤 값을 반환하고 뒤쪽 연결 또는 인덱스를 갱신합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "name": "get_front",
+            "signature": "def get_front(q: DequeType) -> int",
+            "behavior": "상태를 바꾸지 않고 맨 앞 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "name": "get_rear",
+            "signature": "def get_rear(q: DequeType) -> int",
+            "behavior": "상태를 바꾸지 않고 맨 뒤 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          }
+        ],
+        "errorHandling": {
+          "underflow": "빈 삭제·조회는 예외를 발생시킵니다. 처리되지 않은 예외의 종료 코드 1과 오류 출력을 검사하며 문구는 비교하지 않습니다.",
+          "exactMessageRequired": false,
+          "overflow": "포화 삽입은 예외를 발생시킵니다. 처리되지 않은 예외의 종료 코드 1과 오류 출력을 검사합니다."
+        },
+        "requirements": [
+          "제공된 클래스·필드와 함수 호출 규격을 유지합니다.",
+          "각 함수는 전달받은 객체만 변경합니다. 다른 객체의 값과 연결은 유지합니다.",
+          "출력 전용 함수 외에는 정상 연산 중 출력하지 않습니다. 입력과 테스트 호출은 사이트가 담당합니다.",
+          "학습 대상 자료구조를 라이브러리로 대체하지 않고 저장 위치 또는 노드 연결을 직접 구현합니다."
+        ],
+        "assessmentScope": "반환값·출력·인덱스 또는 노드 연결 상태를 검사합니다. 구현 방식과 시간 복잡도를 정적으로 검사하지 않습니다."
       }
     }
   }

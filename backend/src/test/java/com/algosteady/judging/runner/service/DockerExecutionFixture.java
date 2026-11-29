@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class DockerExecutionFixture {
 
-    final RunnerProperties runnerProperties = new RunnerProperties(Map.of("c", "algosteady-runner-c:14.4.0"),
+    final RunnerProperties runnerProperties = new RunnerProperties(Map.of("c", "algosteady-runner-c:14.4.0", "python", "algosteady-runner-python:3.14.10"),
             Duration.ofSeconds(30), Duration.ofSeconds(2), Duration.ofSeconds(10), 1048576, 1, "512m", 128);
     final ProcessExecutor processExecutor = new ProcessExecutor();
     final CodeExecutionService codeExecutionService = new CodeExecutionService(new DockerContainerManager(processExecutor, runnerProperties));

@@ -15,20 +15,21 @@ export default function LinkedSequenceDiagram({ exercise, step }: {
     const stepValues = step.values
 
     // 연결 방식에 따른 접근성 설명과 시작·끝 포인터 결정
+    const nullLabel = exercise.language === 'python' ? 'None' : 'NULL'
     const hasValues = stepValues.length > 0
-    const firstNode = hasValues ? `${stepValues[0]} 노드` : 'NULL'
-    const lastNode = hasValues ? `${stepValues[stepValues.length - 1]} 노드` : 'NULL'
+    const firstNode = hasValues ? `${stepValues[0]} 노드` : nullLabel
+    const lastNode = hasValues ? `${stepValues[stepValues.length - 1]} 노드` : nullLabel
     let diagramLabel: string
     let startPointer = 'head →'
-    let endPointer = 'NULL'
+    let endPointer = nullLabel
 
     if (isDoublyList) {
         const chain = hasValues ? `${stepValues.join(' ⇄ ')} ⇄ ` : ''
         diagramLabel = `헤드 노드 ⇄ ${chain}헤드 노드, 데이터가 없는 head로 돌아오는 양방향 고리`
         endPointer = '↩ head'
     } else if (isDeque && hasValues) {
-        diagramLabel = `NULL ⇄ ${stepValues.join(' ⇄ ')} ⇄ NULL, front는 ${firstNode}, rear는 ${lastNode}`
-        startPointer = 'NULL ⇄'
+        diagramLabel = `${nullLabel} ⇄ ${stepValues.join(' ⇄ ')} ⇄ ${nullLabel}, front는 ${firstNode}, rear는 ${lastNode}`
+        startPointer = `${nullLabel} ⇄`
     } else if (isCircularList && hasValues) {
         diagramLabel = `첫 노드 → ${stepValues.join(' → ')} → 첫 노드, head는 마지막 노드`
         startPointer = '첫 노드 →'
@@ -41,7 +42,7 @@ export default function LinkedSequenceDiagram({ exercise, step }: {
             pointer = 'top'
         }
         const chain = hasValues ? `${stepValues.join(' → ')} → ` : ''
-        diagramLabel = `${pointer} → ${chain}NULL`
+        diagramLabel = `${pointer} → ${chain}${nullLabel}`
         startPointer = `${pointer} →`
         if (hasLinkedEnds) {
             diagramLabel += `, rear는 ${lastNode}`
@@ -69,7 +70,7 @@ export default function LinkedSequenceDiagram({ exercise, step }: {
                     </div>
                 ))}
                 <span className="list-pointer">{endPointer}</span>
-                {hasLinkedEnds && stepValues.length === 0 && <span className="list-pointer">· rear → NULL</span>}
+                {hasLinkedEnds && stepValues.length === 0 && <span className="list-pointer">· rear → {nullLabel}</span>}
             </div>
         </div>
     )

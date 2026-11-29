@@ -1,5 +1,6 @@
 {
   "id": "deque-linked",
+  "displayOrder": 2,
   "version": "1.0.0",
   "title": "이중 연결 리스트 덱",
   "category": "deque",
@@ -84,7 +85,7 @@
         "argument": null,
         "result": null,
         "values": [],
-        "description": "빈 덱에서는 front와 rear가 모두 NULL입니다. 별도의 헤드 노드를 두지 않습니다."
+        "description": "빈 덱에서는 front와 rear가 모두 아무 노드도 가리키지 않습니다. 별도의 헤드 노드를 두지 않습니다."
       },
       {
         "operation": "add_rear",
@@ -93,7 +94,7 @@
         "values": [
           10
         ],
-        "description": "첫 노드의 양쪽 링크는 NULL이며 front와 rear가 같은 10 노드를 가리킵니다."
+        "description": "첫 노드의 양쪽 링크는 비어 있으며 front와 rear가 같은 10 노드를 가리킵니다."
       },
       {
         "operation": "add_front",
@@ -125,7 +126,7 @@
           10,
           20
         ],
-        "description": "앞 값만 읽습니다. 노드를 해제하거나 연결을 바꾸지 않습니다."
+        "description": "앞 값만 읽습니다. 노드를 제거하거나 연결을 바꾸지 않습니다."
       },
       {
         "operation": "delete_front",
@@ -135,7 +136,7 @@
           10,
           20
         ],
-        "description": "5를 해제하고 front를 10으로 옮깁니다. 10의 llink는 NULL이 됩니다."
+        "description": "5 노드를 제거하고 front를 10으로 옮깁니다. 10의 llink는 빈 상태가 됩니다."
       },
       {
         "operation": "delete_rear",
@@ -144,14 +145,14 @@
         "values": [
           10
         ],
-        "description": "20을 해제하고 rear를 10으로 옮깁니다. 10의 rlink는 NULL이 됩니다."
+        "description": "20 노드를 제거하고 rear를 10으로 옮깁니다. 10의 rlink는 빈 상태가 됩니다."
       },
       {
         "operation": "delete_rear",
         "argument": null,
         "result": 10,
         "values": [],
-        "description": "마지막 노드를 해제하고 front와 rear를 모두 NULL로 만듭니다."
+        "description": "마지막 노드를 제거하고 front와 rear를 모두 빈 상태로 만듭니다."
       },
       {
         "operation": "add_front",
@@ -434,6 +435,210 @@
         ],
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "structure": [
+          {
+            "name": "DequeNode",
+            "description": "정수 data, 이전 노드 llink, 다음 노드 rlink를 가진 객체입니다. 양 끝의 바깥쪽 링크는 None입니다."
+          },
+          {
+            "name": "LinkedDequeType",
+            "description": "시작과 끝 노드의 참조를 보관합니다. 노드의 생성과 연결 변경은 직접 구현합니다."
+          }
+        ],
+        "operations": [
+          {
+            "function": "init_deque",
+            "description": "front와 rear를 초기 상태로 설정합니다."
+          },
+          {
+            "function": "is_empty",
+            "description": "빈 상태이면 True, 아니면 False를 반환하며 상태를 바꾸지 않습니다."
+          },
+          {
+            "function": "is_full",
+            "description": "고정 용량 제한이 없으므로 항상 False를 반환합니다."
+          },
+          {
+            "function": "add_front",
+            "description": "새 값을 앞에 저장하고 front 및 연결 상태를 갱신합니다."
+          },
+          {
+            "function": "add_rear",
+            "description": "새 값을 뒤에 저장하고 rear 및 연결 상태를 갱신합니다."
+          },
+          {
+            "function": "delete_front",
+            "description": "맨 앞 값을 반환하고 앞쪽 연결 또는 인덱스를 갱신합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "function": "delete_rear",
+            "description": "맨 뒤 값을 반환하고 뒤쪽 연결 또는 인덱스를 갱신합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "function": "get_front",
+            "description": "상태를 바꾸지 않고 맨 앞 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "function": "get_rear",
+            "description": "상태를 바꾸지 않고 맨 뒤 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 collections.deque",
+            "description": "Python의 collections.deque는 양 끝 삽입·삭제를 제공합니다."
+          }
+        ],
+        "concept": {
+          "title": "양 끝에서 연결하고 끊기",
+          "paragraphs": [
+            "덱은 앞과 뒤 양쪽에서 삽입·삭제·조회할 수 있습니다. 각 노드는 llink로 이전 노드, rlink로 다음 노드를 가리킵니다. front는 첫 노드, rear는 마지막 노드의 참조입니다.",
+            "이 구현은 별도의 헤드 노드 없이 데이터 노드만 연결합니다. 첫 노드의 llink와 마지막 노드의 rlink는 None이며, 빈 덱은 front와 rear가 모두 None입니다. 원형 헤드 노드를 둔 이중 연결 리스트와 구분합니다.",
+            "삽입 시 노드를 할당하고 삭제 시 해제합니다. 고정 용량이 없어 is_full은 항상 0이며, 메모리 할당 실패는 삽입 함수가 처리합니다. 양 끝 삽입·삭제·조회는 O(1), 전체 순회와 저장 공간은 O(n)입니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 LinkedDequeType을 사용해 9개 함수를 구현합니다.",
+        "booleanResult": {
+          "true": true,
+          "false": false
+        },
+        "functions": [
+          {
+            "name": "init_deque",
+            "signature": "def init_deque(q: LinkedDequeType) -> None",
+            "behavior": "front와 rear를 초기 상태로 설정합니다."
+          },
+          {
+            "name": "is_empty",
+            "signature": "def is_empty(q: LinkedDequeType) -> bool",
+            "behavior": "빈 상태이면 True, 아니면 False를 반환하며 상태를 바꾸지 않습니다."
+          },
+          {
+            "name": "is_full",
+            "signature": "def is_full(q: LinkedDequeType) -> bool",
+            "behavior": "고정 용량 제한이 없으므로 항상 False를 반환합니다."
+          },
+          {
+            "name": "add_front",
+            "signature": "def add_front(q: LinkedDequeType, item: int) -> None",
+            "behavior": "새 값을 앞에 저장하고 front 및 연결 상태를 갱신합니다."
+          },
+          {
+            "name": "add_rear",
+            "signature": "def add_rear(q: LinkedDequeType, item: int) -> None",
+            "behavior": "새 값을 뒤에 저장하고 rear 및 연결 상태를 갱신합니다."
+          },
+          {
+            "name": "delete_front",
+            "signature": "def delete_front(q: LinkedDequeType) -> int",
+            "behavior": "맨 앞 값을 반환하고 앞쪽 연결 또는 인덱스를 갱신합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "name": "delete_rear",
+            "signature": "def delete_rear(q: LinkedDequeType) -> int",
+            "behavior": "맨 뒤 값을 반환하고 뒤쪽 연결 또는 인덱스를 갱신합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "name": "get_front",
+            "signature": "def get_front(q: LinkedDequeType) -> int",
+            "behavior": "상태를 바꾸지 않고 맨 앞 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "name": "get_rear",
+            "signature": "def get_rear(q: LinkedDequeType) -> int",
+            "behavior": "상태를 바꾸지 않고 맨 뒤 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          }
+        ],
+        "errorHandling": {
+          "underflow": "빈 삭제·조회는 예외를 발생시킵니다. 처리되지 않은 예외의 종료 코드 1과 오류 출력을 검사하며 문구는 비교하지 않습니다.",
+          "exactMessageRequired": false
+        },
+        "requirements": [
+          "제공된 클래스·필드와 함수 호출 규격을 유지합니다.",
+          "각 함수는 전달받은 객체만 변경합니다. 다른 객체의 값과 연결은 유지합니다.",
+          "출력 전용 함수 외에는 정상 연산 중 출력하지 않습니다. 입력과 테스트 호출은 사이트가 담당합니다.",
+          "학습 대상 자료구조를 라이브러리로 대체하지 않고 저장 위치 또는 노드 연결을 직접 구현합니다."
+        ],
+        "assessmentScope": "반환값·출력·인덱스 또는 노드 연결 상태를 검사합니다. 구현 방식과 시간 복잡도를 정적으로 검사하지 않습니다."
+      },
+      "criteria": [
+        {
+          "id": "initialization",
+          "order": 1,
+          "title": "초기화",
+          "description": "양 끝 참조를 None로 설정합니다."
+        },
+        {
+          "id": "add-front",
+          "order": 2,
+          "title": "앞 삽입",
+          "description": "새 노드를 앞에 양방향으로 연결합니다."
+        },
+        {
+          "id": "add-rear",
+          "order": 3,
+          "title": "뒤 삽입",
+          "description": "새 노드를 뒤에 양방향으로 연결합니다."
+        },
+        {
+          "id": "delete-front",
+          "order": 4,
+          "title": "앞 삭제",
+          "description": "첫 값을 반환하고 앞쪽 연결을 복구합니다."
+        },
+        {
+          "id": "delete-rear",
+          "order": 5,
+          "title": "뒤 삭제",
+          "description": "마지막 값을 반환하고 뒤쪽 연결을 복구합니다."
+        },
+        {
+          "id": "peek",
+          "order": 6,
+          "title": "양 끝 조회",
+          "description": "값과 연결을 바꾸지 않고 양 끝 값을 읽습니다."
+        },
+        {
+          "id": "empty",
+          "order": 7,
+          "title": "빈 덱 처리",
+          "description": "빈 삭제·조회는 오류를 출력하고 종료 코드 1로 끝납니다."
+        },
+        {
+          "id": "full",
+          "order": 8,
+          "title": "용량 제한 없는 삽입",
+          "description": "포화 판정은 0이며 노드를 계속 삽입합니다."
+        },
+        {
+          "id": "links",
+          "order": 9,
+          "title": "양방향 연결",
+          "description": "정방향·역방향 연결과 양 끝의 None을 유지합니다."
+        },
+        {
+          "id": "reuse",
+          "order": 11,
+          "title": "삭제 후 재사용",
+          "description": "전체 삭제·재초기화 후 다시 사용합니다."
+        },
+        {
+          "id": "independence",
+          "order": 12,
+          "title": "덱 독립성",
+          "description": "두 덱의 값과 연결을 독립적으로 관리합니다."
+        }
+      ]
     }
   }
 }

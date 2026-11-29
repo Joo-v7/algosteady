@@ -1,5 +1,6 @@
 package com.algosteady.exercise.dto.response;
 
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,6 +30,8 @@ public class ExerciseDetailsResponseDto {
     private String category;
     /** 구현 언어 코드 */
     private String language;
+    /** 선택 가능한 구현 언어 목록 */
+    private List<String> languages;
     /** 구현 언어 표준 */
     private String standard;
     /** 학습 설명과 시각화 단계 */

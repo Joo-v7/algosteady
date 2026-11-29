@@ -5,13 +5,13 @@ import com.algosteady.judging.service.JudgingService;
 import com.algosteady.learning.domain.DailyLearning;
 import com.algosteady.learning.service.DailyLearningService;
 import com.algosteady.member.repository.MemberRepository;
-import com.algosteady.training.domain.Submission;
+import com.algosteady.judging.domain.ExecutionJob;
 import com.algosteady.training.dto.request.SubmissionRequestDto;
 import com.algosteady.training.dto.response.SubmissionDetailsResponseDto;
 import com.algosteady.training.dto.response.SubmissionPageResponseDto;
 import com.algosteady.training.dto.response.SubmissionResponseDto;
 import com.algosteady.training.dto.response.SubmissionSummaryResponseDto;
-import com.algosteady.training.repository.SubmissionRepository;
+import com.algosteady.judging.repository.ExecutionJobRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -36,15 +36,15 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional(readOnly = true)
 public class SubmissionService {
 
-    private final SubmissionRepository submissionRepository;
+    private final ExecutionJobRepository executionJobRepository;
     private final JudgingService judgingService;
     private final DailyLearningService dailyLearningService;
     private final MemberRepository memberRepository;
 
     /**
-     * 매 요청마다 새 제출과 채점 작업 생성
+     * 매 요청마다 제출 원본을 포함한 새 채점 작업 생성
      * @param memberId 인증된 세션의 회원 ID
-     * @param request 채점할 코드와 기준 코드 열람 정보
+     * @param request 채점할 코드와 실습·언어 정보
      * @return 등록된 제출 ID와 채점 작업 ID
      */
     @Transactional
@@ -56,14 +56,11 @@ public class SubmissionService {
         memberRepository.findByIdForUpdate(memberId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "다시 로그인해 주세요."));
 
-        // 같은 접수 시각으로 일일 배정·제출·채점 작업을 원자적으로 등록
+        // 같은 접수 시각으로 일일 배정과 제출·채점 작업을 원자적으로 등록
         Instant acceptedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         dailyLearningService.assign(DailyLearning.learningDateAt(acceptedAt));
         UUID jobId = judgingService.registerGrading(memberId, request.getExerciseId(), request.getContentVersion(), request.getLanguage(), request.getCode(), acceptedAt);
-        Submission submission = Submission.create(memberId, request.getExerciseId(), request.getContentVersion(), request.getLanguage(), request.getCode(), request.getReferenceViewed(), jobId, acceptedAt);
-        submissionRepository.save(submission);
-
-        return SubmissionResponseDto.from(submission);
+        return SubmissionResponseDto.from(jobId);
     }
 
     /**
@@ -80,7 +77,7 @@ public class SubmissionService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
 
-        if (exerciseId.isBlank() || !"c".equals(language)) {
+        if (exerciseId.isBlank() || (!"c".equals(language) && !"python".equals(language))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "실습 ID와 지원 언어를 확인해 주세요.");
         }
 
@@ -89,14 +86,14 @@ public class SubmissionService {
         }
 
         // 본인 제출만 과제·언어별 최신순으로 페이지 조회
-        Page<Submission> submissionPage = submissionRepository.findByMemberIdAndExerciseIdAndLanguageOrderBySubmittedAtDescIdDesc(memberId, exerciseId, language, PageRequest.of(page, size));
+        Page<ExecutionJob> submissionPage = executionJobRepository.findByMemberIdAndExerciseIdAndLanguageAndKindOrderByQueuedAtDescIdDesc(memberId, exerciseId, language, ExecutionJob.Kind.GRADING, PageRequest.of(page, size));
         List<UUID> jobIds = submissionPage.getContent().stream()
-                .map(submission -> submission.getJobId())
+                .map(ExecutionJob::getId)
                 .toList();
         // 조회한 제출의 채점 결과를 작업 ID로 일괄 연결
         Map<UUID, JobSummaryResponseDto> summaries = judgingService.findSummariesByIds(jobIds);
         List<SubmissionSummaryResponseDto> content = submissionPage.getContent().stream()
-                .map(submission -> SubmissionSummaryResponseDto.from(submission, summaries.get(submission.getJobId())))
+                .map(submission -> SubmissionSummaryResponseDto.from(submission, summaries.get(submission.getId())))
                 .toList();
 
         return SubmissionPageResponseDto.builder()
@@ -119,9 +116,9 @@ public class SubmissionService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
 
-        Submission submission = submissionRepository.findByIdAndMemberId(submissionId, memberId)
+        ExecutionJob submission = executionJobRepository.findByIdAndMemberIdAndKind(submissionId, memberId, ExecutionJob.Kind.GRADING)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "제출 기록을 찾을 수 없습니다."));
 
-        return SubmissionDetailsResponseDto.from(submission, judgingService.findById(submission.getJobId(), memberId));
+        return SubmissionDetailsResponseDto.from(submission, judgingService.findById(submission.getId(), memberId));
     }
 }

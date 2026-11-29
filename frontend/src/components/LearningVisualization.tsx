@@ -105,13 +105,16 @@ function SetDiagram({ step }: { step: SetStep }) {
     )
 }
 
-function HashDiagram({ step }: { step: HashStep }) {
+function HashDiagram({ step, nullLabel }: {
+    step: HashStep
+    nullLabel: string
+}) {
     return (
         <div className="hash-table" aria-label="버킷별 연결 리스트">
             {step.buckets.map((keys, bucket) => (
                 <div className="hash-bucket" data-active={step.activeBucket === bucket} key={bucket}>
                     <strong className="hash-bucket-index">[{bucket}]</strong>
-                    <div className="hash-chain" aria-label={`${bucket}번 버킷: ${keys.length ? keys.join(' → ') + ' → ' : ''}NULL`}>
+                    <div className="hash-chain" aria-label={`${bucket}번 버킷: ${keys.length ? keys.join(' → ') + ' → ' : ''}${nullLabel}`}>
                         <span className="list-pointer">→</span>
                         {keys.map(key => (
                             <div className="linked-node-group" key={key}>
@@ -121,7 +124,7 @@ function HashDiagram({ step }: { step: HashStep }) {
                                 <span className="list-pointer">→</span>
                             </div>
                         ))}
-                        <span className="list-pointer">NULL</span>
+                        <span className="list-pointer">{nullLabel}</span>
                     </div>
                 </div>
             ))}
@@ -129,9 +132,10 @@ function HashDiagram({ step }: { step: HashStep }) {
     )
 }
 
-function TreeDiagram({ step, isHeap }: {
+function TreeDiagram({ step, isHeap, nullLabel = 'NULL' }: {
     step: TreeStep
     isHeap: boolean
+    nullLabel?: string
 }) {
     // 배열 인덱스로 노드 깊이와 좌표 계산
     const treeNodes = step.tree.flatMap((value, index) => {
@@ -161,8 +165,8 @@ function TreeDiagram({ step, isHeap }: {
                         if (isHeap) {
                             nodeTitle = `heap[${node.index + 1}] = ${node.value}`
                         } else {
-                            const leftValue = step.tree[node.index * 2 + 1] ?? 'NULL'
-                            const rightValue = step.tree[node.index * 2 + 2] ?? 'NULL'
+                            const leftValue = step.tree[node.index * 2 + 1] ?? nullLabel
+                            const rightValue = step.tree[node.index * 2 + 2] ?? nullLabel
                             nodeTitle = `${node.value} 노드, left는 ${leftValue}, right는 ${rightValue}`
                         }
                         return (
@@ -187,7 +191,7 @@ function TreeDiagram({ step, isHeap }: {
                                         <g className="tree-edge" key={side}>
                                             <line x1={node.x} y1={node.y + 19} x2={childX} y2={childY - 21} />
                                             <text x={(node.x + childX) / 2} y={node.y + 40}>{edgeLabel}</text>
-                                            {childValue == null && <text className="tree-null" x={childX} y={childY + 4}>NULL</text>}
+                                            {childValue == null && <text className="tree-null" x={childX} y={childY + 4}>{nullLabel}</text>}
                                         </g>
                                     )
                                 })}
@@ -200,7 +204,7 @@ function TreeDiagram({ step, isHeap }: {
                         )
                     })}
                 </svg>
-            ) : <span className="list-pointer">{isHeap ? '빈 힙 · heap_size = 0' : 'root → NULL'}</span>}
+            ) : <span className="list-pointer">{isHeap ? '빈 힙 · heap_size = 0' : `root → ${nullLabel}`}</span>}
         </div>
     )
 }
@@ -213,6 +217,7 @@ export default function LearningVisualization({ exercise, stepIndex }: {
     let details: ReactNode
     let trace: string[] | undefined
     let traceLabel = '누적 출력'
+    const nullLabel = exercise.language === 'python' ? 'None' : 'NULL'
     const step = exercise.learning.steps[stepIndex]
 
     // 과제 분류에 맞는 그림·현재 값·실행 과정 선택
@@ -317,7 +322,7 @@ export default function LearningVisualization({ exercise, stepIndex }: {
             const directed = Boolean(exercise.contract.directed)
             const edgeCount = step.adjacency.reduce((count, neighbors) => count + neighbors.length, 0) / (directed ? 1 : 2)
             const representation = exercise.contract.representation ?? (exercise.contract.storage === 'linked' ? 'list' : 'matrix')
-            diagram = <GraphDiagram step={step} representation={representation} directed={directed} />
+            diagram = <GraphDiagram step={step} representation={representation} directed={directed} nullLabel={nullLabel} />
             details = (
                 <>
                     <span>정점 <strong>{step.adjacency.length}</strong></span>
@@ -399,7 +404,7 @@ export default function LearningVisualization({ exercise, stepIndex }: {
         }
         case 'hash': {
             const step = exercise.learning.steps[stepIndex]
-            diagram = <HashDiagram step={step} />
+            diagram = <HashDiagram step={step} nullLabel={nullLabel} />
             details = (
                 <>
                     <span>버킷 <strong>{step.activeBucket ?? '—'}</strong></span>
@@ -433,8 +438,8 @@ export default function LearningVisualization({ exercise, stepIndex }: {
         }
         case 'tree': {
             const step = exercise.learning.steps[stepIndex]
-            diagram = <TreeDiagram step={step} isHeap={false} />
-            details = <span>root <strong>{step.tree[0] == null ? 'NULL' : `${step.tree[0]} 노드`}</strong></span>
+            diagram = <TreeDiagram step={step} isHeap={false} nullLabel={nullLabel} />
+            details = <span>root <strong>{step.tree[0] == null ? nullLabel : `${step.tree[0]} 노드`}</strong></span>
             trace = step.trace
             break
         }
@@ -450,8 +455,8 @@ export default function LearningVisualization({ exercise, stepIndex }: {
             let rearLabel: string | number | undefined = step.rear
             let topLabel: string | number | undefined = step.top
             if (linked) {
-                const firstNode = step.values.length ? `${step.values[0]} 노드` : 'NULL'
-                const lastNode = step.values.length ? `${step.values[step.values.length - 1]} 노드` : 'NULL'
+                const firstNode = step.values.length ? `${step.values[0]} 노드` : nullLabel
+                const lastNode = step.values.length ? `${step.values[step.values.length - 1]} 노드` : nullLabel
                 frontLabel = firstNode
                 rearLabel = lastNode
                 topLabel = firstNode
@@ -474,19 +479,42 @@ export default function LearningVisualization({ exercise, stepIndex }: {
         }
     }
 
+    // 공통 시각화 설명을 선택한 언어의 변수 표기로 표시
+    let traceText = trace?.join('\n').replaceAll('NULL', nullLabel)
+    let stepDescription = (step.description ?? exercise.learning.operations.find(operation => operation.function === step.operation)?.description)?.replaceAll('NULL', nullLabel)
+    if (exercise.language === 'python' && (exercise.category === 'sort' || exercise.category === 'search')) {
+        traceText = traceText?.replace(/\blist\b/g, 'values').replace(/\bsorted\b/g, 'buffer')
+        stepDescription = stepDescription?.replace(/\blist\b/g, 'values').replace(/\bsorted\b/g, 'buffer')
+    }
+    if (exercise.language === 'python' && exercise.category === 'graph') {
+        traceText = traceText?.replaceAll('g->', 'g.').replace(/\benqueue\(/g, 'queue.append(').replaceAll('dequeue()', 'queue.popleft()')
+        stepDescription = stepDescription?.replaceAll('g->', 'g.')
+    }
+    if (exercise.language === 'python' && exercise.category === 'two-pointer') {
+        traceText = traceText?.replaceAll('{', '(').replaceAll('}', ')')
+        stepDescription = stepDescription?.replaceAll('{', '(').replaceAll('}', ')')
+    }
+    let resultLabel: string | number
+    if (typeof step.result !== 'string') {
+        resultLabel = step.result ?? '—'
+    } else if (exercise.language === 'python' && exercise.category === 'two-pointer') {
+        resultLabel = step.result.replaceAll('{', '(').replaceAll('}', ')')
+    } else {
+        resultLabel = step.result.replaceAll('NULL', nullLabel)
+    }
     const linked = exercise.category === 'linked-list' || (['queue', 'deque', 'stack'].includes(exercise.category) && exercise.contract.storage === 'linked')
     return (
         <div className="simulation" data-category={linked ? 'linked-list' : exercise.category} data-circular={exercise.category === 'linked-list' && Boolean(exercise.contract.circular)} data-doubly={linked && Boolean(exercise.contract.doubly)}>
             {diagram}
-            {trace && <pre className="tree-output" aria-label={traceLabel}>{trace.join('\n')}</pre>}
+            {trace && <pre className="tree-output" aria-label={traceLabel}>{traceText}</pre>}
             <div className="operation-info">
                 <span className="operation-caption">현재 연산</span>
-                <code>{exercise.category === 'tree' && step.operation === 'root' ? 'root = NULL' : `${step.operation}(${step.argument ?? ''})`}</code>
+                <code>{exercise.category === 'tree' && step.operation === 'root' ? `root = ${nullLabel}` : `${step.operation}(${String(step.argument ?? '').replaceAll('NULL', nullLabel)})`}</code>
                 <div className="operation-values">
                     {details}
-                    <span>반환값 <strong>{step.result ?? '—'}</strong></span>
+                    <span>반환값 <strong>{resultLabel}</strong></span>
                 </div>
-                <p>{step.description ?? exercise.learning.operations.find(operation => operation.function === step.operation)?.description}</p>
+                <p>{stepDescription}</p>
             </div>
         </div>
     )

@@ -16,6 +16,7 @@ const jobLabels = {
 function SubmissionListPage() {
     const { exerciseId } = useParams()
     const [searchParams, setSearchParams] = useSearchParams()
+    const language = searchParams.get('language') ?? 'c'
     const page = searchParams.get('page') ?? '0'
     const [exercise, setExercise] = useState<ExerciseDetails | null>(null)
     const [submissions, setSubmissions] = useState<SubmissionPage | null>(null)
@@ -23,7 +24,7 @@ function SubmissionListPage() {
         key: string
         error?: string
     } | null>(null)
-    const requestKey = `${exerciseId}:${page}`
+    const requestKey = `${exerciseId}:${language}:${page}`
     const loading = pageState?.key !== requestKey
     const error = pageState?.key === requestKey ? pageState.error ?? '' : ''
 
@@ -31,11 +32,11 @@ function SubmissionListPage() {
     useEffect(() => {
         const controller = new AbortController()
         let timer: ReturnType<typeof setTimeout>
-        const key = `${exerciseId}:${page}`
+        const key = `${exerciseId}:${language}:${page}`
 
         async function poll() {
             try {
-                const result = await getSubmissions(exerciseId ?? '', page, controller.signal)
+                const result = await getSubmissions(exerciseId ?? '', page, controller.signal, language)
                 if (controller.signal.aborted) {
                     return
                 }
@@ -58,7 +59,7 @@ function SubmissionListPage() {
             }
         }
 
-        getExercise(exerciseId ?? '', controller.signal)
+        getExercise(exerciseId ?? '', controller.signal, language)
             .then(content => {
                 if (controller.signal.aborted) {
                     return
@@ -79,7 +80,7 @@ function SubmissionListPage() {
             controller.abort()
             clearTimeout(timer)
         }
-    }, [exerciseId, page])
+    }, [exerciseId, language, page])
 
     // 목록 조회 상태에 따른 오류·대기·결과 화면 선택
     let historyContent: ReactNode
@@ -108,7 +109,7 @@ function SubmissionListPage() {
                                         <td><time dateTime={submission.submittedAt}>{new Date(submission.submittedAt).toLocaleString('ko-KR')}</time></td>
                                         <td>{jobLabels[submission.job.status]}</td>
                                         <td>{submission.job.passedCriteria} / {submission.job.totalCriteria}</td>
-                                        <td><Link to={`/submissions/${submission.submissionId}?page=${submissions.page}`}>상세 보기</Link></td>
+                                        <td><Link to={`/submissions/${submission.submissionId}?language=${language}&page=${submissions.page}`}>상세 보기</Link></td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -116,9 +117,9 @@ function SubmissionListPage() {
                     </div>
                 )}
                 <div className="history-pagination">
-                    <button className="secondary-button" disabled={submissions.page === 0} onClick={() => setSearchParams({ page: String(submissions.page - 1) })}>이전 페이지</button>
+                    <button className="secondary-button" disabled={submissions.page === 0} onClick={() => setSearchParams({ language, page: String(submissions.page - 1) })}>이전 페이지</button>
                     <span>{submissions.page + 1} / {Math.max(submissions.totalPages, 1)}</span>
-                    <button className="secondary-button" disabled={submissions.page + 1 >= submissions.totalPages} onClick={() => setSearchParams({ page: String(submissions.page + 1) })}>다음 페이지</button>
+                    <button className="secondary-button" disabled={submissions.page + 1 >= submissions.totalPages} onClick={() => setSearchParams({ language, page: String(submissions.page + 1) })}>다음 페이지</button>
                 </div>
             </>
         )
@@ -128,15 +129,15 @@ function SubmissionListPage() {
         <main className="workspace">
             <div className="breadcrumb">
                 <Link to="/exercises">학습 목록</Link> <span>/</span>
-                <Link to={`/exercises/${exerciseId}`}>{exercise?.title ?? exerciseId}</Link> <span>/</span> 제출 기록
+                <Link to={`/exercises/${exerciseId}?language=${language}`}>{exercise?.title ?? exerciseId}</Link> <span>/</span> 제출 기록
             </div>
             <section className="exercise-heading">
                 <div>
                     <div className="eyebrow">SUBMISSION HISTORY</div>
                     <h1>{exercise?.title ?? '실습'} · 제출 기록</h1>
-                    <p>C · 제출 코드와 채점 결과를 확인합니다.</p>
+                    <p>{language === 'python' ? 'Python' : 'C'} · 제출 코드와 채점 결과를 확인합니다.</p>
                 </div>
-                <Link className="primary-button" to={`/exercises/${exerciseId}?tab=training`}><span aria-hidden="true">←</span> 실습하기</Link>
+                <Link className="primary-button" to={`/exercises/${exerciseId}?tab=training&language=${language}`}><span aria-hidden="true">←</span> 실습하기</Link>
             </section>
             <section className="panel history-panel" aria-busy={loading}>
                 {historyContent}

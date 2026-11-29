@@ -1,5 +1,6 @@
 {
   "id": "greedy-activity-selection",
+  "displayOrder": 5,
   "version": "1.0.0",
   "title": "그리디 — 활동 선택",
   "category": "greedy",
@@ -494,6 +495,63 @@
       "inputProtocol": {
         "description": "SELECT n 다음 n줄에 start end를 입력합니다. ID는 입력 순서의 0부터 부여합니다. AGAIN은 정렬 후의 같은 배열로 재실행합니다. 호출 코드는 반환 ID의 유효성과 비겹침을 검사하고 SELECTED 개수를 출력합니다. 최적 개수는 기대값과 비교하며 특정 ID 목록은 강제하지 않습니다.",
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "select_activities",
+            "description": "겹치지 않는 활동을 최대 개수로 선택하고 원래 ID를 selected 앞부분에 실행 순서대로 저장한 뒤 개수를 반환합니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "Activity",
+            "description": "원래 ID와 시작·종료 시각을 보관하는 객체입니다."
+          },
+          {
+            "name": "selected",
+            "description": "선택한 원래 ID를 실행 순서대로 저장하는 리스트입니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "키 함수로 정렬",
+            "description": "리스트의 sort는 key 함수가 반환하는 값을 기준으로 정렬합니다."
+          }
+        ],
+        "concept": {
+          "title": "가장 빨리 끝나는 활동부터 선택",
+          "paragraphs": [
+            "한 회의실에서 겹치지 않게 수행할 수 있는 활동을 최대 몇 개 고를 수 있는지 구합니다. 활동의 길이나 가치 합이 아니라 선택한 활동의 개수가 목표입니다.",
+            "종료 시각이 가장 빠른 활동을 고르면 남은 활동을 배치할 공간이 가장 많이 남습니다. 어떤 최적해의 첫 활동도 더 일찍 끝나는 활동으로 교환할 수 있어 이 선택을 반복해도 최적 개수를 유지합니다.",
+            "입력은 정렬되어 있지 않습니다. 리스트의 sort에 종료 시각을 비교하는 key 함수를 전달한 뒤 시작이 마지막 선택의 종료 이상인 활동만 고릅니다. 구간은 [start,end)이며 종료와 다음 시작이 같으면 연속 선택할 수 있습니다.",
+            "모든 활동은 start<end로 길이가 양수입니다. 빈 배열은 0을 반환합니다. 음수 시각도 있으므로 last_end=0을 최초 활동의 필터로 사용하지 않습니다. 기준 코드의 시간은 정렬 O(N log N), 선택 O(N)이며 별도 선택 상태는 O(1)입니다. 정렬 구현이 사용하는 공간과 출력 배열은 별도입니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 타입·상수와 함수 선언에 맞춰 핵심 함수를 구현합니다. 입력 처리와 테스트 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "select_activities",
+            "signature": "def select_activities(activities: list[Activity], n: int, selected: list[int]) -> int",
+            "behavior": "겹치지 않는 활동을 최대 개수로 선택하고 원래 ID를 selected 앞부분에 실행 순서대로 저장한 뒤 개수를 반환합니다."
+          }
+        ],
+        "requirements": [
+          "활동은 0~100개이며 id는 입력 순서인 0~n-1입니다. activities와 selected는 각각 n개 원소를 가진 리스트입니다.",
+          "시각은 -1,000,000~1,000,000이고 start<end입니다. 이전 종료와 다음 시작이 같으면 함께 선택할 수 있습니다.",
+          "activities의 순서는 변경할 수 있으나 ID·시작·종료 값과 원소 수는 보존합니다. selected에 유효한 ID를 중복 없이 저장합니다.",
+          "빈 입력은 0이며 결과는 출력하지 않습니다. 종료 시각 정렬에는 리스트 sort를 사용할 수 있습니다."
+        ],
+        "assessmentScope": "반환값·출력·자료구조 상태와 입력 보존을 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
       }
     }
   }

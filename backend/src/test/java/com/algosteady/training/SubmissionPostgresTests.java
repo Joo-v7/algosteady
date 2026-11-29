@@ -11,7 +11,6 @@ import com.algosteady.judging.service.ExecutionWorker;
 import com.algosteady.judging.service.JudgingService;
 import com.algosteady.training.dto.request.SubmissionRequestDto;
 import com.algosteady.training.dto.response.SubmissionResponseDto;
-import com.algosteady.training.repository.SubmissionRepository;
 import com.algosteady.training.service.SubmissionService;
 import jakarta.persistence.EntityManager;
 import com.algosteady.member.service.MemberService;
@@ -76,9 +75,6 @@ class SubmissionPostgresTests {
     private JudgingService judgingService;
 
     @Autowired
-    private SubmissionRepository submissionRepository;
-
-    @Autowired
     private ExecutionJobRepository executionJobRepository;
 
     @Autowired
@@ -109,15 +105,15 @@ class SubmissionPostgresTests {
         contentVersion = original.getContentVersion();
         JsonNode snapshot = jsonMapper.readTree(original.getSnapshot());
         ((ObjectNode) snapshot.path("exercise")).put("id", exerciseId);
-        exerciseContentRepository.saveAndFlush(ExerciseContent.create(exerciseId, contentVersion, jsonMapper.writeValueAsString(snapshot)));
+        exerciseContentRepository.saveAndFlush(ExerciseContent.create(exerciseId, contentVersion, jsonMapper.writeValueAsString(snapshot), 1));
     }
 
     @Test
     @DisplayName("최신순 페이지에서 출력 없이 통과 기준을 집계하고 상세에서는 원본과 결과를 조회합니다.")
     void findAll_success_withStoredResults() throws Exception {
         // given
-        SubmissionResponseDto older = registerSubmission("older original", false);
-        SubmissionResponseDto latest = registerSubmission("latest original", true);
+        SubmissionResponseDto older = registerSubmission("older original");
+        SubmissionResponseDto latest = registerSubmission("latest original");
         JsonNode snapshot = exerciseService.findSnapshot(exerciseId, contentVersion, "c");
         ArrayList<TestExecutionResult> testResults = new ArrayList<>();
         for (JsonNode test : snapshot.path("sources").path("c").path("tests")) {
@@ -151,12 +147,12 @@ class SubmissionPostgresTests {
                 .andExpect(jsonPath("$.content[0].job.passedCriteria").value(0));
         details.andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("latest original"))
-                .andExpect(jsonPath("$.referenceViewed").value(true))
+                .andExpect(jsonPath("$.referenceViewed").doesNotExist())
                 .andExpect(jsonPath("$.contentVersion").value(contentVersion))
                 .andExpect(jsonPath("$.job.jobId").value(latest.getJobId().toString()))
                 .andExpect(jsonPath("$.job.tests.length()").value(snapshot.path("sources").path("c").path("tests").size()));
-        Assertions.assertThat(submissionRepository.findById(older.getSubmissionId()).orElseThrow().getCode()).isEqualTo("older original");
-        Assertions.assertThat(submissionRepository.findById(latest.getSubmissionId()).orElseThrow().getCode()).isEqualTo("latest original");
+        Assertions.assertThat(executionJobRepository.findById(older.getSubmissionId()).orElseThrow().getCode()).isEqualTo("older original");
+        Assertions.assertThat(executionJobRepository.findById(latest.getSubmissionId()).orElseThrow().getCode()).isEqualTo("latest original");
     }
 
     @Test
@@ -170,7 +166,7 @@ class SubmissionPostgresTests {
                 .andExpect(jsonPath("$.content").isEmpty());
 
         // given
-        registerSubmission("original", false);
+        registerSubmission("original");
 
         // when
         ResultActions outOfRangePage = mockMvc.perform(get("/api/submissions").param("exerciseId", exerciseId).param("language", "c").param("page", "99"));
@@ -186,7 +182,7 @@ class SubmissionPostgresTests {
     void findAll_success_withAllowedPageSizes() throws Exception {
         // given
         for (int index = 0; index < 21; index++) {
-            registerSubmission("original " + index, false);
+            registerSubmission("original " + index);
         }
         entityManager.flush();
         entityManager.clear();
@@ -250,16 +246,14 @@ class SubmissionPostgresTests {
     /**
      * 현재 테스트 회원의 코드 제출 등록
      * @param code 제출할 코드
-     * @param referenceViewed 기준 코드 열람 여부
      * @return 제출 ID와 채점 작업 ID
      */
-    private SubmissionResponseDto registerSubmission(String code, boolean referenceViewed) {
+    private SubmissionResponseDto registerSubmission(String code) {
         return submissionService.register(memberId, SubmissionRequestDto.builder()
                 .exerciseId(exerciseId)
                 .contentVersion(contentVersion)
                 .language("c")
                 .code(code)
-                .referenceViewed(referenceViewed)
                 .build());
     }
 }

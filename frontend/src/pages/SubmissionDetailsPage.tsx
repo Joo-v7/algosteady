@@ -72,7 +72,7 @@ function SubmissionDetailsPage() {
         <main className="workspace">
             <div className="breadcrumb">
                 <Link to="/exercises">학습 목록</Link> <span>/</span>
-                <Link to={`/exercises/${submission.exerciseId}/submissions?page=${encodeURIComponent(historyPage)}`}>제출 기록</Link> <span>/</span> 상세
+                <Link to={`/exercises/${submission.exerciseId}/submissions?language=${encodeURIComponent(submission.language)}&page=${encodeURIComponent(historyPage)}`}>제출 기록</Link> <span>/</span> 상세
             </div>
             <section className="exercise-heading">
                 <div>

@@ -257,6 +257,7 @@ interface ExerciseContent<Category extends ExerciseCategory, Step extends Learni
     description: string
     category: Category
     language: string
+    languages: string[]
     standard: string
     starterCode: string
     publicExamples: PublicExample[]
@@ -345,10 +346,10 @@ export function getExerciseGroups(signal: AbortSignal) {
     return requestApi<ExerciseGroup[]>('/api/exercises/categories', { signal })
 }
 
-export function getExercise(id: string, signal: AbortSignal) {
-    return requestApi<ExerciseDetails>(`/api/exercises/${encodeURIComponent(id)}?language=c`, { signal })
+export function getExercise(id: string, signal: AbortSignal, language = 'c') {
+    return requestApi<ExerciseDetails>(`/api/exercises/${encodeURIComponent(id)}?language=${encodeURIComponent(language)}`, { signal })
 }
 
-export function getReference(id: string, version: string, signal: AbortSignal) {
-    return requestApi<{ code: string }>(`/api/exercises/${encodeURIComponent(id)}/reference?language=c&contentVersion=${encodeURIComponent(version)}`, { signal })
+export function getReference(id: string, version: string, signal: AbortSignal, language = 'c') {
+    return requestApi<{ code: string }>(`/api/exercises/${encodeURIComponent(id)}/reference?language=${encodeURIComponent(language)}&contentVersion=${encodeURIComponent(version)}`, { signal })
 }

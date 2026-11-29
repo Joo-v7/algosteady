@@ -18,7 +18,6 @@ import com.algosteady.learning.service.DailyLearningService;
 import com.algosteady.member.service.MemberService;
 import com.algosteady.training.dto.request.SubmissionRequestDto;
 import com.algosteady.training.dto.response.SubmissionResponseDto;
-import com.algosteady.training.repository.SubmissionRepository;
 import com.algosteady.training.service.SubmissionService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
@@ -101,9 +100,6 @@ class DailyLearningPostgresTests {
 
     @Autowired
     private SubmissionService submissionService;
-
-    @Autowired
-    private SubmissionRepository submissionRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -274,7 +270,7 @@ class DailyLearningPostgresTests {
     }
 
     @Test
-    @DisplayName("홈 진입 없이 제출해도 접수 날짜의 배정을 저장하고 제출·작업 시각을 일치시킵니다.")
+    @DisplayName("홈 진입 없이 제출해도 접수 날짜의 배정을 저장하고 통합 작업의 접수 시각을 사용합니다.")
     void register_success_usesSameAcceptedAt() {
         // given
         String version = exerciseService.findDetails("recursion-factorial", "c").getVersion();
@@ -283,7 +279,6 @@ class DailyLearningPostgresTests {
                 .contentVersion(version)
                 .language("c")
                 .code("code")
-                .referenceViewed(false)
                 .build();
 
         // when
@@ -292,8 +287,8 @@ class DailyLearningPostgresTests {
         entityManager.clear();
 
         // then
-        Instant submittedAt = submissionRepository.findById(response.getSubmissionId()).orElseThrow().getSubmittedAt();
-        Assertions.assertEquals(submittedAt, executionJobRepository.findById(response.getJobId()).orElseThrow().getQueuedAt());
+        Instant submittedAt = executionJobRepository.findById(response.getSubmissionId()).orElseThrow().getQueuedAt();
+        Assertions.assertEquals(response.getSubmissionId(), response.getJobId());
         Assertions.assertTrue(dailyLearningRepository.existsById(DailyLearning.learningDateAt(submittedAt)));
     }
 

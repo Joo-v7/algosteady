@@ -1,6 +1,6 @@
 package com.algosteady.training.dto.response;
 
-import com.algosteady.training.domain.Submission;
+import com.algosteady.judging.domain.ExecutionJob;
 import com.algosteady.judging.dto.response.JobSummaryResponseDto;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -29,8 +29,6 @@ public class SubmissionSummaryResponseDto {
     private String contentVersion;
     /** 구현 언어 코드 */
     private String language;
-    /** 기준 코드 열람 여부 */
-    private boolean referenceViewed;
     /** 서버의 제출 접수 시각 */
     private Instant submittedAt;
     /** 제출에 연결된 채점 작업 요약 */
@@ -42,14 +40,13 @@ public class SubmissionSummaryResponseDto {
      * @param job 제출에 연결된 작업 요약
      * @return 제출 메타데이터와 작업 요약 응답
      */
-    public static SubmissionSummaryResponseDto from(Submission submission, JobSummaryResponseDto job) {
+    public static SubmissionSummaryResponseDto from(ExecutionJob submission, JobSummaryResponseDto job) {
         return SubmissionSummaryResponseDto.builder()
                 .submissionId(submission.getId())
                 .exerciseId(submission.getExerciseId())
                 .contentVersion(submission.getContentVersion())
                 .language(submission.getLanguage())
-                .referenceViewed(submission.isReferenceViewed())
-                .submittedAt(submission.getSubmittedAt())
+                .submittedAt(submission.getQueuedAt())
                 .job(job)
                 .build();
     }

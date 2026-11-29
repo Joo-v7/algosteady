@@ -1,5 +1,6 @@
 {
   "id": "sliding-window-max-sum",
+  "displayOrder": 10,
   "version": "1.0.0",
   "title": "슬라이딩 윈도 — 길이가 K인 연속 구간의 최대 합",
   "category": "sliding-window",
@@ -290,6 +291,48 @@
       "inputProtocol": {
         "description": "LOAD n 다음 원소 n개를 입력합니다. MAX k는 길이 k인 연속 구간의 최대 합을 출력합니다. 같은 배열에서 여러 k를 호출하거나 다른 배열을 다시 입력할 수 있습니다.",
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "max_window_sum",
+            "description": "앞 n개 원소에서 길이가 정확히 k인 연속 구간의 최대 합을 반환합니다. 입력은 보존합니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "values",
+            "description": "앞 n개가 입력 범위인 정수 리스트입니다."
+          },
+          {
+            "name": "현재 합·최대 합",
+            "description": "구간을 이동하며 갱신하는 정수입니다."
+          }
+        ],
+        "notes": []
+      },
+      "contract": {
+        "scope": "제공된 타입·상수와 함수 선언에 맞춰 핵심 함수를 구현합니다. 입력 처리와 테스트 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "max_window_sum",
+            "signature": "def max_window_sum(values: list[int], n: int, k: int) -> int",
+            "behavior": "앞 n개 원소에서 길이가 정확히 k인 연속 구간의 최대 합을 반환합니다. 입력은 보존합니다."
+          }
+        ],
+        "requirements": [
+          "1≤k≤n≤100입니다. 빈 리스트나 잘못된 k는 전달하지 않습니다.",
+          "원소는 -1,000,000~1,000,000이며 정렬되어 있지 않을 수 있습니다. 리스트 전체와 길이를 보존합니다.",
+          "모든 원소가 음수여도 실제 최대 합을 반환합니다. 결과는 인덱스가 아닌 합이며 함수 안에서 출력하지 않습니다."
+        ],
+        "assessmentScope": "반환값·출력·자료구조 상태와 입력 보존을 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
       }
     }
   }

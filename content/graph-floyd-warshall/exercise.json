@@ -1,5 +1,6 @@
 {
   "id": "graph-floyd-warshall",
+  "displayOrder": 9,
   "version": "1.0.0",
   "title": "플로이드–워셜 — 모든 정점 쌍의 최단 경로",
   "category": "graph",
@@ -602,6 +603,95 @@
         "description": "INIT n으로 초기화하고 EDGE from to weight로 방향 간선을 추가·갱신합니다. ALL은 DIST 다음 n행의 최단 거리 행렬을 출력합니다. 도달 불가는 INF, 음수 사이클은 NEGATIVE_CYCLE로 출력합니다.",
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "floyd_warshall",
+            "description": "distance의 n×n 영역을 초기화해 모든 정점 쌍의 최단 거리를 저장합니다. 그래프 어디에든 음수 사이클이 있으면 False, 그 외에는 True입니다. n×n 바깥은 보존합니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "GraphType",
+            "description": "정점 수 n과 50×50 가중치 행렬 weight를 보관합니다. 간선이 없으면 INF, 대각선은 0입니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 그래프 표현",
+            "description": "Python 리스트의 행렬과 노드 객체로 그래프 연결을 표현합니다."
+          }
+        ]
+      },
+      "contract": {
+        "scope": "제공된 자료형과 선언에 맞춰 1개 함수를 구현합니다. 입력 처리와 보조 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "floyd_warshall",
+            "signature": "def floyd_warshall(g: GraphType, distance: list[list[int]]) -> bool",
+            "behavior": "distance의 n×n 영역을 초기화해 모든 정점 쌍의 최단 거리를 저장합니다. 그래프 어디에든 음수 사이클이 있으면 False, 그 외에는 True입니다. n×n 바깥은 보존합니다."
+          }
+        ],
+        "requirements": [
+          "방향 가중치 단순 그래프이며 정점은 1~50개, 번호는 0~n-1입니다. 자기 간선은 없고 같은 방향 간선의 재입력은 가중치를 갱신합니다.",
+          "가중치는 -1,000~1,000이고 INF는 1,000,000,000입니다. 음수 사이클 발견 시 중단하는 기준 코드의 계산은 주어진 정수 범위입니다.",
+          "원본 그래프를 보존하고 매 호출 시 distance의 n×n 영역을 원본 가중치로 초기화합니다. n×n 바깥의 칸은 변경하지 않습니다.",
+          "정상은 True, 그래프 어느 곳이든 음수 사이클이 있으면 False를 반환합니다. 결과 출력은 호출 코드가 담당합니다.",
+          "정상 연산은 순회 함수 외에는 출력하지 않습니다. 입력 처리와 보조 출력은 사이트가 담당합니다."
+        ],
+        "assessmentScope": "반환값·출력·원본 보존과 그래프 구조를 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
+      },
+      "criteria": [
+        {
+          "id": "basic",
+          "order": 1,
+          "title": "거리 행렬 초기화",
+          "description": "직접 간선·대각선·도달 불가 값을 초기화합니다."
+        },
+        {
+          "id": "via",
+          "order": 2,
+          "title": "경유 정점 갱신",
+          "description": "경유 정점을 바깥 반복문에 두고 여러 단계의 우회 경로를 반영합니다."
+        },
+        {
+          "id": "weights",
+          "order": 3,
+          "title": "0·음수·방향",
+          "description": "0·음수 가중치와 간선 방향을 보존합니다."
+        },
+        {
+          "id": "unreachable",
+          "order": 4,
+          "title": "도달 불가",
+          "description": "INF를 경유하는 가짜 경로를 만들지 않습니다."
+        },
+        {
+          "id": "cycles",
+          "order": 5,
+          "title": "음수 사이클",
+          "description": "연결 요소와 무관하게 음수 사이클을 판정합니다."
+        },
+        {
+          "id": "boundary",
+          "order": 6,
+          "title": "최대 크기",
+          "description": "최대 50개 정점의 모든 쌍을 계산합니다."
+        },
+        {
+          "id": "repeat",
+          "order": 7,
+          "title": "반복 호출·그래프 보존",
+          "description": "재실행·가중치 갱신·초기화 시 원본과 결과를 구분합니다."
+        }
+      ]
     }
   }
 }

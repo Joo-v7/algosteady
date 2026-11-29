@@ -42,7 +42,7 @@ export default function ExecutionResultPanel({ variant, job, kind, pending = fal
             {error && <pre role="alert">{error}</pre>}
             {job?.message && <pre>{job.message}</pre>}
             {compilationFailed && preparation && (
-                <pre>{preparation.stderr || preparation.stdout || preparation.message || '컴파일하지 못했습니다.'}</pre>
+                <pre>{preparation.stderr || preparation.stdout || preparation.message || '실행을 준비하지 못했습니다.'}</pre>
             )}
             {practice && job?.kind === 'RUN' && resultTests.map(test => (
                 <pre key={test.testId}>

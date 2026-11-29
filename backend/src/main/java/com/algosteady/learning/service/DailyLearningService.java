@@ -10,14 +10,13 @@ import com.algosteady.learning.dto.response.LearningHistoryDayResponseDto;
 import com.algosteady.learning.dto.response.LearningHistoryResponseDto;
 import com.algosteady.learning.repository.DailyLearningCompletionRepository;
 import com.algosteady.learning.repository.DailyLearningRepository;
-import com.algosteady.training.repository.SubmissionRepository;
+import com.algosteady.judging.domain.ExecutionJob;
+import com.algosteady.judging.repository.ExecutionJobRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +40,7 @@ public class DailyLearningService {
     private final DailyLearningRepository dailyLearningRepository;
     private final DailyLearningCompletionRepository dailyLearningCompletionRepository;
     private final ExerciseService exerciseService;
-    private final SubmissionRepository submissionRepository;
+    private final ExecutionJobRepository executionJobRepository;
 
     /**
      * 날짜별 공통 학습을 최초 한 번 배정
@@ -117,22 +116,12 @@ public class DailyLearningService {
         List<DailyLearningCompletion> yearlyCompletions = completions.stream()
                 .filter(completion -> completion.getLearningDate().getYear() == selectedYear)
                 .toList();
-        List<UUID> jobIds = yearlyCompletions.stream()
-                .map(DailyLearningCompletion::getJobId)
-                .toList();
-        Map<UUID, UUID> submissionIds = new HashMap<>();
-        if (!jobIds.isEmpty()) {
-            for (SubmissionRepository.SubmissionLink link : submissionRepository.findLinksByMemberIdAndJobIds(memberId, jobIds)) {
-                submissionIds.put(link.getJobId(), link.getSubmissionId());
-            }
-        }
-
         // 선택 연도의 완료 날짜와 본인 제출 상세 연결
         List<LearningHistoryDayResponseDto> days = new ArrayList<>();
         for (DailyLearningCompletion completion : yearlyCompletions) {
             days.add(LearningHistoryDayResponseDto.builder()
                     .learningDate(completion.getLearningDate())
-                    .submissionId(submissionIds.get(completion.getJobId()))
+                    .submissionId(completion.getJobId())
                     .build());
         }
 
@@ -158,7 +147,7 @@ public class DailyLearningService {
         boolean completed = memberId != null && dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, learningDate).isPresent();
         Instant start = learningDate.atTime(6, 0).atZone(ZoneId.of("Asia/Seoul")).toInstant();
         Instant end = learningDate.plusDays(1).atTime(6, 0).atZone(ZoneId.of("Asia/Seoul")).toInstant();
-        boolean attempted = memberId != null && submissionRepository.existsByMemberIdAndExerciseIdAndSubmittedAtGreaterThanEqualAndSubmittedAtLessThan(memberId, dailyLearning.getExerciseId(), start, end);
+        boolean attempted = memberId != null && executionJobRepository.existsByMemberIdAndExerciseIdAndKindAndQueuedAtGreaterThanEqualAndQueuedAtLessThan(memberId, dailyLearning.getExerciseId(), ExecutionJob.Kind.GRADING, start, end);
 
         return DailyLearningResponseDto.builder()
                 .learningDate(learningDate)

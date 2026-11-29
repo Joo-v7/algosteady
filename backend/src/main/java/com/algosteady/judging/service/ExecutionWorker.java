@@ -81,7 +81,7 @@ public class ExecutionWorker {
 
             List<TestInput> inputs = new ArrayList<>();
             selectedTests.forEach((id, test) -> inputs.add(new TestInput(id, test.path("input").asString())));
-            ExecutionRequest request = new ExecutionRequest(LanguageSpec.C, job.getCode(), source.path("harness").asString(), inputs);
+            ExecutionRequest request = new ExecutionRequest(LanguageSpec.fromId(job.getLanguage()), job.getCode(), source.path("harness").asString(), inputs);
             UUID jobId = job.getId();
             // DB 트랜잭션 없이 실행, 테스트 완료마다 결과 비교·저장
             ExecutionResult result = codeExecutionService.execute(request, test -> judgingService.saveTest(jobId, test, selectedTests.get(test.testId()).path("expected")));

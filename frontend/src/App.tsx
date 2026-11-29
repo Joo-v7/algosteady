@@ -69,7 +69,7 @@ function App() {
                     <img className="brand-mark" src="/algosteady-mark.png" alt="" width="40" height="40" />
                     Algosteady
                 </Link>
-                <span className="header-description">매일 꾸준히 구현하는 알고리즘</span>
+                <span className="header-description">매일 꾸준히 작성하는 자료구조·알고리즘</span>
                 <nav className="header-links" aria-label="주 메뉴">
                     <Link className="header-nav" to="/exercises">홈</Link>
                     {authLoading && <span className="header-nav" role="status">로그인 확인 중</span>}

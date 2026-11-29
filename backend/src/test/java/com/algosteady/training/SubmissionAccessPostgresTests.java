@@ -6,8 +6,8 @@ import com.algosteady.judging.repository.ExecutionJobRepository;
 import com.algosteady.judging.service.ExecutionWorker;
 import com.algosteady.member.service.MemberService;
 import com.algosteady.training.dto.request.SubmissionRequestDto;
-import com.algosteady.training.repository.SubmissionRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -62,9 +62,6 @@ class SubmissionAccessPostgresTests {
     private ExerciseService exerciseService;
 
     @Autowired
-    private SubmissionRepository submissionRepository;
-
-    @Autowired
     private ExecutionJobRepository executionJobRepository;
 
     @Autowired
@@ -89,7 +86,6 @@ class SubmissionAccessPostgresTests {
                 .contentVersion(exercise.getVersion())
                 .language("c")
                 .code("private submission code")
-                .referenceViewed(false)
                 .build());
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
@@ -124,7 +120,6 @@ class SubmissionAccessPostgresTests {
     void submit_fail_withoutLogin() throws Exception {
         // given
         long jobsBefore = executionJobRepository.count();
-        long submissionsBefore = submissionRepository.count();
 
         // when / then
         mockMvc.perform(post("/api/submissions").with(csrf()).contentType("application/json").content(submissionBody))
@@ -134,7 +129,6 @@ class SubmissionAccessPostgresTests {
         mockMvc.perform(get("/api/submissions/" + UUID.randomUUID()))
                 .andExpect(status().isUnauthorized());
         Assertions.assertEquals(jobsBefore, executionJobRepository.count());
-        Assertions.assertEquals(submissionsBefore, submissionRepository.count());
     }
 
     @Test
@@ -154,7 +148,7 @@ class SubmissionAccessPostgresTests {
         entityManager.clear();
 
         // then
-        Assertions.assertEquals(memberId, submissionRepository.findById(submissionId).orElseThrow().getMemberId());
+        Assertions.assertEquals(memberId, executionJobRepository.findById(submissionId).orElseThrow().getMemberId());
         Assertions.assertEquals(memberId, executionJobRepository.findById(jobId).orElseThrow().getMemberId());
         mockMvc.perform(get("/api/submissions/" + submissionId).with(loginAs(memberId)))
                 .andExpect(status().isOk())
@@ -177,29 +171,40 @@ class SubmissionAccessPostgresTests {
     }
 
     @Test
-    @DisplayName("기존 비회원 제출은 보존하되 회원 기록과 채점 결과에서 제외합니다.")
-    void findSubmission_fail_withLegacyAnonymousSubmission() throws Exception {
+    @DisplayName("DB는 회원이 없는 채점 작업을 거부합니다.")
+    void register_fail_withAnonymousGrading() throws Exception {
         // given
         JsonNode response = jsonMapper.readTree(mockMvc.perform(post("/api/submissions").with(loginAs(memberId)).with(csrf()).contentType("application/json").content(submissionBody))
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString());
-        UUID submissionId = UUID.fromString(response.path("submissionId").asString());
         UUID jobId = UUID.fromString(response.path("jobId").asString());
         entityManager.flush();
-        entityManager.createNativeQuery("UPDATE submission SET member_id = NULL WHERE id = :id").setParameter("id", submissionId).executeUpdate();
-        entityManager.createNativeQuery("UPDATE execution_job SET member_id = NULL WHERE id = :id").setParameter("id", jobId).executeUpdate();
-        entityManager.clear();
+
+        // when / then
+        Assertions.assertThrows(PersistenceException.class, () -> entityManager.createNativeQuery("UPDATE execution_job SET member_id = NULL WHERE id = :id")
+                .setParameter("id", jobId)
+                .executeUpdate());
+    }
+
+    @Test
+    @DisplayName("본인의 예제 실행도 제출 목록·상세에는 포함하지 않습니다.")
+    void findSubmission_fail_withRunJob() throws Exception {
+        // given
+        String body = jsonMapper.writeValueAsString(Map.of(
+                "exerciseId", exercise.getId(), "contentVersion", exercise.getVersion(), "language", "c",
+                "code", "example code", "exampleId", exercise.getPublicExamples().get(0).path("id").asString()));
+        JsonNode response = jsonMapper.readTree(mockMvc.perform(post("/api/runs").with(loginAs(memberId)).with(csrf()).contentType("application/json").content(body))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString());
 
         // when / then
         mockMvc.perform(get("/api/submissions").with(loginAs(memberId)).param("exerciseId", exercise.getId()).param("language", "c"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
-        mockMvc.perform(get("/api/submissions/" + submissionId).with(loginAs(memberId)))
+        mockMvc.perform(get("/api/submissions/" + response.path("jobId").asString()).with(loginAs(memberId)))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/jobs/" + jobId).with(loginAs(memberId)))
-                .andExpect(status().isNotFound());
-        Assertions.assertTrue(submissionRepository.existsById(submissionId));
-        Assertions.assertTrue(executionJobRepository.existsById(jobId));
+        mockMvc.perform(get("/api/jobs/" + response.path("jobId").asString()).with(loginAs(memberId)))
+                .andExpect(status().isOk());
     }
 
     /**

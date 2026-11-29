@@ -64,4 +64,28 @@ public final class ExerciseContentSource {
         }
         return arguments.stream();
     }
+
+    /**
+     * API·실행 검증에 사용할 콘텐츠와 지원 언어 조회
+     * @return 콘텐츠 리소스와 언어 코드 인자 목록
+     */
+    public static Stream<Arguments> languageContents() throws IOException {
+        JsonMapper jsonMapper = JsonMapper.builder().build();
+        List<Arguments> arguments = new ArrayList<>();
+        String selectedLanguage = System.getProperty("algosteady.content.language");
+        String selectedCategories = System.getProperty("algosteady.content.categories");
+        for (Resource resource : contents()) {
+            JsonNode content = jsonMapper.readTree(resource.getContentAsString(StandardCharsets.UTF_8));
+            if (selectedCategories != null && !Set.of(selectedCategories.split(",")).contains(content.path("category").asString())) {
+                continue;
+            }
+            for (String language : content.path("languages").propertyNames()) {
+                if (selectedLanguage != null && !selectedLanguage.equals(language)) {
+                    continue;
+                }
+                arguments.add(Arguments.of(resource, language));
+            }
+        }
+        return arguments.stream();
+    }
 }

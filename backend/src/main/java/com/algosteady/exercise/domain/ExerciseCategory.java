@@ -35,7 +35,7 @@ public class ExerciseCategory {
     private int displayOrder;
 
     @ElementCollection
-    @CollectionTable(name = "exercise_category_member", joinColumns = @JoinColumn(name = "category_id"))
+    @CollectionTable(name = "exercise_category_mapping", joinColumns = @JoinColumn(name = "category_id"))
     @Column(name = "content_category", nullable = false)
     private Set<String> contentCategories;
 }

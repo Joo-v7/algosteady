@@ -1,5 +1,6 @@
 {
   "id": "stack-linked",
+  "displayOrder": 3,
   "version": "1.0.0",
   "title": "연결 리스트 스택",
   "category": "stack",
@@ -68,7 +69,7 @@
         "argument": null,
         "result": null,
         "values": [],
-        "description": "빈 스택의 top은 NULL입니다. 배열과 용량 필드는 없습니다."
+        "description": "빈 스택의 top은 아무 노드도 가리키지 않습니다. 배열과 용량 필드는 없습니다."
       },
       {
         "operation": "push",
@@ -77,7 +78,7 @@
         "values": [
           10
         ],
-        "description": "10 노드를 만들고 link를 기존 top인 NULL로 연결한 뒤 top을 바꿉니다."
+        "description": "10 노드를 만들고 link를 기존 top(연결 없음)로 연결한 뒤 top을 바꿉니다."
       },
       {
         "operation": "push",
@@ -119,7 +120,7 @@
           20,
           10
         ],
-        "description": "30을 보관하고 top을 20으로 옮긴 뒤 30 노드를 해제합니다."
+        "description": "30을 보관하고 top을 20으로 옮긴 뒤 30 노드를 제거합니다."
       },
       {
         "operation": "pop",
@@ -135,14 +136,14 @@
         "argument": null,
         "result": 10,
         "values": [],
-        "description": "마지막 10 노드를 해제하면 top은 NULL이 됩니다."
+        "description": "마지막 10 노드를 제거하면 top은 빈 상태가 됩니다."
       },
       {
         "operation": "is_empty",
         "argument": null,
         "result": 1,
         "values": [],
-        "description": "top이 NULL이므로 공백 판정은 1입니다."
+        "description": "연결된 노드가 없으므로 공백 판정은 1입니다."
       }
     ],
     "notes": [
@@ -369,6 +370,180 @@
         ],
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "structure": [
+          {
+            "name": "StackNode",
+            "description": "정수 data와 다음 노드 참조를 가진 객체입니다. 연결이 없으면 None을 사용합니다."
+          },
+          {
+            "name": "LinkedStackType",
+            "description": "시작과 끝 노드의 참조를 보관합니다. 노드의 생성과 연결 변경은 직접 구현합니다."
+          }
+        ],
+        "operations": [
+          {
+            "function": "init",
+            "description": "시작 노드 참조를 None으로 설정합니다."
+          },
+          {
+            "function": "is_empty",
+            "description": "빈 상태이면 True, 아니면 False를 반환하며 상태를 바꾸지 않습니다."
+          },
+          {
+            "function": "is_full",
+            "description": "고정 용량 제한이 없으므로 항상 False를 반환합니다."
+          },
+          {
+            "function": "push",
+            "description": "새 값을 맨 위에 저장하고 top을 갱신합니다."
+          },
+          {
+            "function": "pop",
+            "description": "맨 위 값을 반환하고 top을 이전 위치 또는 다음 노드로 옮깁니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "function": "peek",
+            "description": "상태를 바꾸지 않고 다음에 꺼낼 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "function": "print_stack",
+            "description": "top부터 link를 따라 값을 화살표로 연결해 출력하고 None과 줄바꿈으로 끝냅니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 collections.deque",
+            "description": "Python의 collections.deque는 양 끝 삽입·삭제를 제공합니다."
+          }
+        ],
+        "concept": {
+          "title": "맨 위 노드를 가리키는 top",
+          "paragraphs": [
+            "나중에 넣은 값을 먼저 꺼내는 LIFO 원리는 배열 스택과 같습니다. top은 인덱스가 아니라 맨 위 StackNode의 참조이며, 빈 스택에서는 None입니다.",
+            "push는 새 노드를 맨 앞에 연결하고, pop은 맨 앞 노드를 제거합니다. 노드의 link로 나머지 값을 보존하며 제거한 노드는 연결에서 분리하며 메모리 회수는 Python이 관리합니다.",
+            "고정 용량이 없어 메모리를 할당할 수 있는 동안 삽입할 수 있습니다. is_full은 항상 False를 반환합니다. 삽입·삭제·조회는 O(1), 전체 출력은 O(n), 저장 공간은 O(n)입니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 LinkedStackType을 사용해 7개 함수를 구현합니다.",
+        "booleanResult": {
+          "true": true,
+          "false": false
+        },
+        "functions": [
+          {
+            "name": "init",
+            "signature": "def init(s: LinkedStackType) -> None",
+            "behavior": "시작 노드 참조를 None으로 설정합니다."
+          },
+          {
+            "name": "is_empty",
+            "signature": "def is_empty(s: LinkedStackType) -> bool",
+            "behavior": "빈 상태이면 True, 아니면 False를 반환하며 상태를 바꾸지 않습니다."
+          },
+          {
+            "name": "is_full",
+            "signature": "def is_full(s: LinkedStackType) -> bool",
+            "behavior": "고정 용량 제한이 없으므로 항상 False를 반환합니다."
+          },
+          {
+            "name": "push",
+            "signature": "def push(s: LinkedStackType, item: int) -> None",
+            "behavior": "새 값을 맨 위에 저장하고 top을 갱신합니다."
+          },
+          {
+            "name": "pop",
+            "signature": "def pop(s: LinkedStackType) -> int",
+            "behavior": "맨 위 값을 반환하고 top을 이전 위치 또는 다음 노드로 옮깁니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "name": "peek",
+            "signature": "def peek(s: LinkedStackType) -> int",
+            "behavior": "상태를 바꾸지 않고 다음에 꺼낼 값을 반환합니다. 빈 상태이면 IndexError를 발생시킵니다."
+          },
+          {
+            "name": "print_stack",
+            "signature": "def print_stack(s: LinkedStackType) -> None",
+            "behavior": "top부터 link를 따라 값을 화살표로 연결해 출력하고 None과 줄바꿈으로 끝냅니다."
+          }
+        ],
+        "errorHandling": {
+          "underflow": "빈 삭제·조회는 예외를 발생시킵니다. 처리되지 않은 예외의 종료 코드 1과 오류 출력을 검사하며 문구는 비교하지 않습니다.",
+          "exactMessageRequired": false
+        },
+        "requirements": [
+          "제공된 클래스·필드와 함수 호출 규격을 유지합니다.",
+          "각 함수는 전달받은 객체만 변경합니다. 다른 객체의 값과 연결은 유지합니다.",
+          "출력 전용 함수 외에는 정상 연산 중 출력하지 않습니다. 입력과 테스트 호출은 사이트가 담당합니다.",
+          "학습 대상 자료구조를 라이브러리로 대체하지 않고 저장 위치 또는 노드 연결을 직접 구현합니다."
+        ],
+        "assessmentScope": "반환값·출력·인덱스 또는 노드 연결 상태를 검사합니다. 구현 방식과 시간 복잡도를 정적으로 검사하지 않습니다."
+      },
+      "criteria": [
+        {
+          "id": "initialization",
+          "order": 1,
+          "title": "초기화",
+          "description": "top을 None로 설정해 빈 스택을 만듭니다."
+        },
+        {
+          "id": "push",
+          "order": 2,
+          "title": "삽입과 연결",
+          "description": "새 노드를 top에 연결하고 기존 노드를 보존합니다."
+        },
+        {
+          "id": "pop",
+          "order": 3,
+          "title": "LIFO 삭제",
+          "description": "나중에 넣은 값부터 반환하고 top을 다음 노드로 옮깁니다."
+        },
+        {
+          "id": "peek",
+          "order": 4,
+          "title": "조회",
+          "description": "값과 연결을 바꾸지 않고 맨 위 값을 읽습니다."
+        },
+        {
+          "id": "empty",
+          "order": 5,
+          "title": "빈 스택 처리",
+          "description": "빈 pop·peek는 오류를 출력하고 종료 코드 1로 끝납니다."
+        },
+        {
+          "id": "full",
+          "order": 6,
+          "title": "용량 제한 없는 삽입",
+          "description": "포화 판정은 0이며 여러 노드를 계속 삽입합니다."
+        },
+        {
+          "id": "traversal",
+          "order": 7,
+          "title": "순회 출력",
+          "description": "top부터 None까지 순서대로 출력합니다."
+        },
+        {
+          "id": "reuse",
+          "order": 9,
+          "title": "삭제 후 재사용",
+          "description": "전체 삭제·재초기화 후 다시 사용합니다."
+        },
+        {
+          "id": "independence",
+          "order": 10,
+          "title": "스택 독립성",
+          "description": "두 스택의 값과 연결을 독립적으로 관리합니다."
+        }
+      ]
     }
   }
 }

@@ -1,6 +1,7 @@
 {
   "id": "two-pointer-pair",
-  "version": "1.0.1",
+  "displayOrder": 9,
+  "version": "1.0.0",
   "title": "투 포인터 — 정렬된 배열에서 합이 목표값인 두 원소 찾기",
   "category": "two-pointer",
   "kind": "algorithm",
@@ -344,6 +345,54 @@
       "inputProtocol": {
         "description": "LOAD n 다음 오름차순 원소 n개를 입력합니다. PAIR target은 반환 인덱스를 출력합니다. CHECK target은 유효한 정답 쌍인지 검사해 FOUND 또는 ABSENT를 출력하므로 여러 정답을 허용합니다. 여러 목표 조회와 배열 재입력이 가능합니다.",
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "two_sum",
+            "description": "서로 다른 두 원소의 합이 target인 인덱스 튜플 (left, right)를 반환합니다. 없으면 (-1, -1)입니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "values",
+            "description": "정렬된 입력 리스트이며 탐색 범위는 앞 n개입니다."
+          },
+          {
+            "name": "반환 튜플",
+            "description": "원소 값이 아닌 서로 다른 두 인덱스입니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 튜플 반환",
+            "description": "Python 함수는 튜플로 여러 값을 함께 반환할 수 있습니다."
+          }
+        ]
+      },
+      "contract": {
+        "scope": "제공된 타입·상수와 함수 선언에 맞춰 핵심 함수를 구현합니다. 입력 처리와 테스트 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "two_sum",
+            "signature": "def two_sum(values: list[int], n: int, target: int) -> tuple[int, int]",
+            "behavior": "서로 다른 두 원소의 합이 target인 인덱스 튜플 (left, right)를 반환합니다. 없으면 (-1, -1)입니다."
+          }
+        ],
+        "requirements": [
+          "오름차순으로 정렬된 values의 앞 n개를 탐색합니다. 0≤n≤100이며 중복을 허용합니다. 리스트 전체를 보존합니다.",
+          "원소는 -1,000,000~1,000,000, target은 -2,000,000~2,000,000입니다.",
+          "답은 0≤left<right<n인 실제 인덱스입니다. 여러 답 중 어느 유효한 쌍이든 허용하며 원소가 두 개 미만이면 (-1, -1)입니다.",
+          "함수 안에서 정렬하거나 출력하지 않습니다."
+        ],
+        "assessmentScope": "반환값·출력·자료구조 상태와 입력 보존을 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
       }
     }
   }

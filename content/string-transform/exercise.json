@@ -1,5 +1,6 @@
 {
   "id": "string-transform",
+  "displayOrder": 2,
   "version": "1.0.0",
   "title": "문자열 파싱 및 기본 변환 — 분리·결합·뒤집기·정렬",
   "category": "string",
@@ -202,6 +203,153 @@
       "inputProtocol": {
         "description": "SPLIT 구분자 다음 줄을 분리합니다. JOIN 구분자 다음에는 개수와 토큰별 한 줄을 입력합니다. REVERSE 다음 줄은 뒤집을 문자열, SORT 다음에는 개수와 토큰별 한 줄입니다. 빈 줄은 빈 문자열입니다. 결과는 TEXT 문자열 또는 TOKENS 개수와 [인덱스] 토큰으로 출력합니다.",
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "split_string",
+            "description": "앞뒤·연속 구분자를 건너뛰고 비어 있지 않은 토큰 리스트를 반환합니다."
+          },
+          {
+            "function": "join_strings",
+            "description": "토큰 사이에만 구분자를 넣은 문자열을 반환합니다. 입력 리스트는 보존하고 0개는 빈 문자열입니다."
+          },
+          {
+            "function": "reverse_string",
+            "description": "문자 순서를 뒤집은 새 문자열을 반환합니다."
+          },
+          {
+            "function": "sort_strings",
+            "description": "전달받은 리스트를 ASCII 사전순 오름차순으로 정렬합니다. 빈 문자열과 중복은 보존합니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "str",
+            "description": "문자열은 변경할 수 없어 변환 결과를 새 문자열로 반환합니다."
+          },
+          {
+            "name": "words",
+            "description": "문자열을 담는 리스트이며 정렬은 이 리스트의 항목 순서를 바꿉니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 문자열 기능",
+            "description": "str.split·str.join·슬라이싱과 리스트 정렬로 문자열을 변환할 수 있습니다."
+          }
+        ],
+        "concept": {
+          "title": "문자열과 토큰 리스트",
+          "paragraphs": [
+            "Python 문자열은 변경할 수 없는 str입니다. 분리는 토큰 리스트를, 결합과 뒤집기는 새 문자열을 반환합니다.",
+            "분리는 하나의 구분 문자로 수행하며 앞뒤·연속 구분자는 건너뜁니다. 결합은 토큰 사이에만 구분자를 넣고 빈 토큰도 그대로 취급합니다.",
+            "뒤집기는 문자 리스트의 양쪽 끝을 교환한 뒤 문자열로 만듭니다. 정렬은 문자열끼리 비교하며 ASCII 입력에서 대문자가 소문자보다 먼저이고 짧은 접두사가 먼저입니다.",
+            "전체 길이 N의 분리·결합·뒤집기는 O(N) 시간과 O(N) 결과·보조 공간을 사용합니다. 문자열 K개를 버블 정렬하면 최대 길이 L에 대해 O(K²L) 시간, 추가 공간 O(1)입니다."
+          ]
+        },
+        "steps": [
+          {
+            "operation": "split_string",
+            "argument": ",",
+            "result": "[\"cat\", \"dog\", \"bird\"]",
+            "text": ",cat,,dog,bird,",
+            "tokens": [
+              "cat",
+              "dog",
+              "bird"
+            ],
+            "trace": [
+              "앞뒤·연속 구분자 건너뛰기",
+              "words = [\"cat\", \"dog\", \"bird\"]"
+            ],
+            "description": "원문을 보존하고 비어 있지 않은 토큰 세 개로 분리합니다."
+          },
+          {
+            "operation": "join_strings",
+            "argument": "|",
+            "result": "cat|dog|bird",
+            "text": ",cat,,dog,bird,",
+            "tokens": [
+              "cat",
+              "dog",
+              "bird"
+            ],
+            "output": "cat|dog|bird",
+            "trace": [
+              "토큰 사이에만 | 삽입",
+              "결합한 새 문자열 반환"
+            ],
+            "description": "구분자를 처음이나 끝에 붙이지 않고 결합합니다."
+          },
+          {
+            "operation": "reverse_string",
+            "argument": null,
+            "result": "drib|god|tac",
+            "text": "cat|dog|bird",
+            "output": "drib|god|tac",
+            "trace": [
+              "left와 right를 바꾸며 가운데로 이동",
+              "문자 리스트를 문자열로 만들어 반환"
+            ],
+            "description": "문자 리스트에서 양 끝을 교환한 뒤 뒤집힌 새 문자열을 반환합니다."
+          },
+          {
+            "operation": "sort_strings",
+            "argument": "words",
+            "result": null,
+            "text": "cat,dog,bird",
+            "tokens": [
+              "bird",
+              "cat",
+              "dog"
+            ],
+            "trace": [
+              "앞 문자열이 뒤 문자열보다 크면 교환",
+              "오름차순: bird, cat, dog"
+            ],
+            "description": "문자 하나가 아니라 문자열 리스트를 사전순으로 정렬합니다."
+          }
+        ]
+      },
+      "contract": {
+        "scope": "제공된 타입·상수와 함수 선언에 맞춰 핵심 함수를 구현합니다. 입력 처리와 테스트 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "split_string",
+            "signature": "def split_string(text: str, delimiter: str) -> list[str]",
+            "behavior": "앞뒤·연속 구분자를 건너뛰고 비어 있지 않은 토큰 리스트를 반환합니다."
+          },
+          {
+            "name": "join_strings",
+            "signature": "def join_strings(words: list[str], delimiter: str) -> str",
+            "behavior": "토큰 사이에만 구분자를 넣은 문자열을 반환합니다. 입력 리스트는 보존하고 0개는 빈 문자열입니다."
+          },
+          {
+            "name": "reverse_string",
+            "signature": "def reverse_string(text: str) -> str",
+            "behavior": "문자 순서를 뒤집은 새 문자열을 반환합니다."
+          },
+          {
+            "name": "sort_strings",
+            "signature": "def sort_strings(words: list[str]) -> None",
+            "behavior": "전달받은 리스트를 ASCII 사전순 오름차순으로 정렬합니다. 빈 문자열과 중복은 보존합니다."
+          }
+        ],
+        "requirements": [
+          "입력은 출력 가능한 ASCII입니다. 본문·결합 결과는 최대 127자, 토큰은 최대 16개이며 각 토큰은 최대 31자입니다.",
+          "구분자는 한 글자입니다. 토큰 안에도 공백을 포함할 수 있으며 잘못된 입력은 전달하지 않습니다.",
+          "분리·결합·뒤집기의 결과는 반환합니다. 정렬만 입력 리스트 자체를 변경하고 None을 반환합니다. 결과를 출력하지 않습니다.",
+          "분리·뒤집기·정렬의 핵심 반복문을 직접 구현합니다. 문자 목록을 문자열로 만드는 join은 보조 기능으로 사용할 수 있습니다."
+        ],
+        "assessmentScope": "반환값·출력·자료구조 상태와 입력 보존을 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
       }
     }
   }

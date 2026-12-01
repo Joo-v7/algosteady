@@ -1,5 +1,6 @@
 {
   "id": "list-singly",
+  "displayOrder": 1,
   "version": "1.0.0",
   "title": "단일 연결 리스트",
   "category": "linked-list",
@@ -314,6 +315,146 @@
         ],
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "structure": [
+          {
+            "name": "ListNode",
+            "description": "값 data와 다음 노드 참조 link를 보관합니다. 연결이 없으면 None입니다."
+          }
+        ],
+        "operations": [
+          {
+            "function": "insert_first",
+            "description": "새 노드의 link를 기존 head로 연결하고 새 노드를 반환합니다."
+          },
+          {
+            "function": "insert",
+            "description": "유효한 pre 뒤에 새 노드를 연결하고 기존 head를 반환합니다."
+          },
+          {
+            "function": "delete_first",
+            "description": "빈 리스트이면 None을 반환합니다. 그 외에는 첫 노드의 다음 노드를 새 head로 반환합니다."
+          },
+          {
+            "function": "delete",
+            "description": "다음 노드가 있는 pre를 전달합니다. 다음 노드를 연결에서 제거하고 기존 head를 반환합니다."
+          },
+          {
+            "function": "print_list",
+            "description": "값마다 화살표를 붙여 출력하고 None과 줄바꿈으로 끝냅니다. 빈 리스트는 None과 줄바꿈만 출력합니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "노드 객체와 참조",
+            "description": "Python은 객체의 참조로 노드를 연결하고 메모리 회수는 자동으로 관리합니다."
+          }
+        ],
+        "concept": {
+          "title": "노드를 주소로 이어 붙이기",
+          "paragraphs": [
+            "배열은 연속된 칸에 값을 저장하지만 연결 리스트는 각 노드를 동적으로 만들고 link로 연결합니다. head는 첫 노드를 가리키며, 빈 리스트의 head와 마지막 노드의 link는 None입니다.",
+            "맨 앞 삽입·삭제는 첫 노드가 바뀌므로 변경된 head를 반환합니다. 호출하는 쪽은 반환값을 다시 head에 저장합니다.",
+            "중간 삽입·삭제는 선행 노드 pre의 link를 바꿉니다. pre가 주어지면 삽입·삭제는 O(1), 순회와 선행 노드 탐색은 O(n), 저장 공간은 O(n)입니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 ListNode를 사용해 5개 함수를 구현합니다.",
+        "functions": [
+          {
+            "name": "insert_first",
+            "signature": "def insert_first(head: ListNode | None, value: int) -> ListNode",
+            "behavior": "새 노드의 link를 기존 head로 연결하고 새 노드를 반환합니다."
+          },
+          {
+            "name": "insert",
+            "signature": "def insert(head: ListNode, pre: ListNode, value: int) -> ListNode",
+            "behavior": "유효한 pre 뒤에 새 노드를 연결하고 기존 head를 반환합니다."
+          },
+          {
+            "name": "delete_first",
+            "signature": "def delete_first(head: ListNode | None) -> ListNode | None",
+            "behavior": "빈 리스트이면 None을 반환합니다. 그 외에는 첫 노드의 다음 노드를 새 head로 반환합니다."
+          },
+          {
+            "name": "delete",
+            "signature": "def delete(head: ListNode, pre: ListNode) -> ListNode",
+            "behavior": "다음 노드가 있는 pre를 전달합니다. 다음 노드를 연결에서 제거하고 기존 head를 반환합니다."
+          },
+          {
+            "name": "print_list",
+            "signature": "def print_list(head: ListNode | None) -> None",
+            "behavior": "값마다 화살표를 붙여 출력하고 None과 줄바꿈으로 끝냅니다. 빈 리스트는 None과 줄바꿈만 출력합니다."
+          }
+        ],
+        "requirements": [
+          "제공된 클래스·필드와 함수 규격을 유지합니다. 노드 생성·연결과 핵심 알고리즘을 직접 구현합니다.",
+          "서로 다른 자료구조의 노드는 공유하지 않습니다. 입력 처리·테스트 호출·보조 출력은 사이트가 담당합니다.",
+          "노드 메모리는 Python이 관리합니다. 명시적인 할당·해제나 할당 실패 처리는 검사하지 않습니다.",
+          "삽입·삭제의 위치 인자는 해당 리스트에 속한 유효한 노드입니다. 단일 리스트의 delete에는 다음 노드가 있는 pre를 전달합니다."
+        ],
+        "assessmentScope": "반환값·출력과 실제 노드 객체의 연결·보존을 검사합니다. 코드 스타일·시간 복잡도·재귀 사용 여부는 정적으로 검사하지 않습니다.",
+        "errorHandling": {},
+        "errors": {}
+      },
+      "criteria": [
+        {
+          "id": "insert-first",
+          "order": 1,
+          "title": "맨 앞 삽입",
+          "description": "새 head 반환과 기존 연결 보존을 확인합니다."
+        },
+        {
+          "id": "insert-after",
+          "order": 2,
+          "title": "지정 노드 뒤 삽입",
+          "description": "선행 노드와 나머지 연결을 유지합니다."
+        },
+        {
+          "id": "delete-first",
+          "order": 3,
+          "title": "맨 앞 삭제",
+          "description": "첫 노드 제거와 새 head 반환을 확인합니다."
+        },
+        {
+          "id": "delete-after",
+          "order": 4,
+          "title": "지정 노드 뒤 삭제",
+          "description": "지정 노드만 제거하고 head를 유지합니다."
+        },
+        {
+          "id": "traversal",
+          "order": 5,
+          "title": "순회 출력",
+          "description": "정확한 순서·형식과 상태 유지를 확인합니다."
+        },
+        {
+          "id": "empty",
+          "order": 6,
+          "title": "빈 리스트 처리",
+          "description": "빈 출력과 빈 삭제의 반환값을 확인합니다."
+        },
+        {
+          "id": "reuse",
+          "order": 8,
+          "title": "경계와 재사용",
+          "description": "중복 값과 삭제 후 재삽입을 확인합니다."
+        },
+        {
+          "id": "independence",
+          "order": 9,
+          "title": "리스트 독립성",
+          "description": "두 리스트를 독립적으로 조작합니다."
+        }
+      ]
     }
   }
 }

@@ -1,5 +1,6 @@
 {
   "id": "backtracking-nqueen",
+  "displayOrder": 4,
   "version": "1.0.0",
   "title": "백트래킹 — N-Queen",
   "category": "backtracking",
@@ -377,6 +378,53 @@
       "inputProtocol": {
         "description": "SOLVE n은 빈 판에서 COUNT 해의개수를 출력합니다. CONTINUE n row 다음에는 앞선 row개 행의 열 번호를 입력합니다. SAFE n row column 다음에도 앞선 row개 행의 열 번호를 입력하며 SAFE 0/1을 출력합니다. 호출 전후 배열과 경계를 함께 검사합니다.",
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "is_safe",
+            "description": "이전 행의 퀸들과 같은 열·대각선에 없으면 True, 충돌하면 False를 반환합니다. 입력은 보존합니다."
+          },
+          {
+            "function": "solve_n_queens",
+            "description": "주어진 유효한 부분 배치를 완성하는 모든 방법의 수를 반환하고 새로 선택한 행을 -1로 복구합니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "columns",
+            "description": "행별 퀸의 열 번호이며 아직 배치하지 않은 행은 -1입니다."
+          }
+        ],
+        "notes": []
+      },
+      "contract": {
+        "scope": "제공된 타입·상수와 함수 선언에 맞춰 핵심 함수를 구현합니다. 입력 처리와 테스트 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "is_safe",
+            "signature": "def is_safe(columns: list[int], row: int, column: int) -> bool",
+            "behavior": "이전 행의 퀸들과 같은 열·대각선에 없으면 True, 충돌하면 False를 반환합니다. 입력은 보존합니다."
+          },
+          {
+            "name": "solve_n_queens",
+            "signature": "def solve_n_queens(n: int, row: int, columns: list[int]) -> int",
+            "behavior": "주어진 유효한 부분 배치를 완성하는 모든 방법의 수를 반환하고 새로 선택한 행을 -1로 복구합니다."
+          }
+        ],
+        "requirements": [
+          "1≤n≤10입니다. 행·열은 0~n-1이며 회전·대칭 배치도 별도로 셉니다. 결과는 출력하지 않습니다.",
+          "columns는 MAX_N칸입니다. 앞 row개는 유효한 배치이며 나머지는 -1입니다. row==n이면 1을 반환합니다.",
+          "is_safe는 0≤row<n, 0≤column<n으로 호출됩니다. 모든 함수는 호출 전 columns의 값과 길이를 보존합니다."
+        ],
+        "assessmentScope": "반환값·출력·자료구조 상태와 입력 보존을 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
       }
     }
   }

@@ -75,6 +75,8 @@ test('컴파일 오류·서버 장애·검사 불가를 통과로 표시하지 �
     let presentation = getJobPresentation(job, 'GRADING')
     assert.equal(presentation.resultLabel, '컴파일 오류')
     assert.equal(presentation.executionSeconds, null)
+    job.language = 'python'
+    assert.equal(getJobPresentation(job, 'GRADING').resultLabel, '문법 오류')
     job.preparation!.status = 'ENVIRONMENT_ERROR'
     assert.equal(getJobPresentation(job, 'GRADING').resultLabel, '채점 오류')
     job.preparation!.status = 'SUCCEEDED'

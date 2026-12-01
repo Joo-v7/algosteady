@@ -31,7 +31,7 @@ export function getJobPresentation(job: Job | null, kind: Job['kind'], pending =
                 if (error || job?.status === 'FAILED' || preparation?.status === 'ENVIRONMENT_ERROR') {
                     resultLabel = '채점 오류'
                 } else if (compilationFailed) {
-                    resultLabel = '컴파일 오류'
+                    resultLabel = job?.language === 'python' ? '문법 오류' : '컴파일 오류'
                 } else if (resultFailed) {
                     resultLabel = '일부 기준 실패'
                 } else if (resultError) {

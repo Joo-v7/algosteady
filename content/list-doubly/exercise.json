@@ -1,5 +1,6 @@
 {
   "id": "list-doubly",
+  "displayOrder": 3,
   "version": "1.0.0",
   "title": "이중 연결 리스트",
   "category": "linked-list",
@@ -296,6 +297,137 @@
         ],
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "structure": [
+          {
+            "name": "DListNode",
+            "description": "값 data와 이전·다음 노드 참조인 llink·rlink를 보관합니다. 헤드는 데이터를 저장하지 않는 별도 노드입니다."
+          }
+        ],
+        "operations": [
+          {
+            "function": "init",
+            "description": "헤드 노드의 llink와 rlink를 자기 자신으로 연결합니다."
+          },
+          {
+            "function": "dinsert",
+            "description": "새 노드를 before 오른쪽에 삽입하고 양옆 노드와 양방향으로 연결합니다."
+          },
+          {
+            "function": "ddelete",
+            "description": "removed가 head이면 유지합니다. 그 외에는 양옆 노드를 서로 연결해 removed를 제외합니다."
+          },
+          {
+            "function": "print_dlist",
+            "description": "헤드를 제외하고 rlink를 따라 한 바퀴 출력합니다. 값마다 <-| 값 |-> 와 공백을 출력한 뒤 줄바꿈합니다. 빈 리스트도 줄바꿈합니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "노드 객체와 참조",
+            "description": "Python은 객체의 참조로 노드를 연결하고 메모리 회수는 자동으로 관리합니다."
+          }
+        ],
+        "concept": {
+          "title": "두 링크로 앞뒤를 연결하기",
+          "paragraphs": [
+            "단일 연결 리스트는 다음 노드로만 이동하지만 이중 연결 리스트는 llink로 이전 노드, rlink로 다음 노드를 찾습니다. 연결을 바꿀 때는 양쪽 링크를 함께 갱신합니다.",
+            "이 구현은 데이터가 없는 헤드 노드를 두고 원형으로 연결합니다. 빈 리스트에서도 헤드 노드가 존재하며 두 링크는 자기 자신을 가리킵니다. 앞서 구현한 원형 연결 리스트의 마지막 노드 참조와 구분합니다.",
+            "삽입·삭제할 노드가 주어지면 연산은 O(1), 위치 탐색과 순회는 O(n), 저장 공간은 O(n)입니다. 노드마다 링크 두 개를 저장하므로 단일 연결 리스트보다 메모리를 더 사용합니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 DListNode를 사용해 4개 함수를 구현합니다.",
+        "functions": [
+          {
+            "name": "init",
+            "signature": "def init(phead: DListNode) -> None",
+            "behavior": "헤드 노드의 llink와 rlink를 자기 자신으로 연결합니다."
+          },
+          {
+            "name": "dinsert",
+            "signature": "def dinsert(before: DListNode, value: int) -> None",
+            "behavior": "새 노드를 before 오른쪽에 삽입하고 양옆 노드와 양방향으로 연결합니다."
+          },
+          {
+            "name": "ddelete",
+            "signature": "def ddelete(head: DListNode, removed: DListNode) -> None",
+            "behavior": "removed가 head이면 유지합니다. 그 외에는 양옆 노드를 서로 연결해 removed를 제외합니다."
+          },
+          {
+            "name": "print_dlist",
+            "signature": "def print_dlist(phead: DListNode) -> None",
+            "behavior": "헤드를 제외하고 rlink를 따라 한 바퀴 출력합니다. 값마다 <-| 값 |-> 와 공백을 출력한 뒤 줄바꿈합니다. 빈 리스트도 줄바꿈합니다."
+          }
+        ],
+        "requirements": [
+          "제공된 클래스·필드와 함수 규격을 유지합니다. 노드 생성·연결과 핵심 알고리즘을 직접 구현합니다.",
+          "서로 다른 자료구조의 노드는 공유하지 않습니다. 입력 처리·테스트 호출·보조 출력은 사이트가 담당합니다.",
+          "노드 메모리는 Python이 관리합니다. 명시적인 할당·해제나 할당 실패 처리는 검사하지 않습니다.",
+          "삽입·삭제의 위치 인자는 해당 리스트에 속한 유효한 노드입니다. 단일 리스트의 delete에는 다음 노드가 있는 pre를 전달합니다."
+        ],
+        "assessmentScope": "반환값·출력과 실제 노드 객체의 연결·보존을 검사합니다. 코드 스타일·시간 복잡도·재귀 사용 여부는 정적으로 검사하지 않습니다.",
+        "errorHandling": {},
+        "errors": {}
+      },
+      "criteria": [
+        {
+          "id": "initialization",
+          "order": 1,
+          "title": "초기화",
+          "description": "빈 헤드 노드의 두 링크를 자기 자신으로 연결합니다."
+        },
+        {
+          "id": "insertion",
+          "order": 2,
+          "title": "노드 삽입",
+          "description": "헤드·중간·마지막 노드 오른쪽에 삽입합니다."
+        },
+        {
+          "id": "links",
+          "order": 3,
+          "title": "양방향 연결",
+          "description": "정방향과 역방향에서 같은 노드를 반대 순서로 만납니다."
+        },
+        {
+          "id": "deletion",
+          "order": 4,
+          "title": "노드 삭제",
+          "description": "처음·중간·마지막 데이터 노드를 연결에서 제거합니다."
+        },
+        {
+          "id": "head",
+          "order": 5,
+          "title": "헤드 노드 보호",
+          "description": "헤드 노드는 삭제하지 않고 빈 고리를 유지합니다."
+        },
+        {
+          "id": "traversal",
+          "order": 6,
+          "title": "순회 출력",
+          "description": "헤드를 제외한 데이터 노드를 한 바퀴만 출력합니다."
+        },
+        {
+          "id": "reuse",
+          "order": 8,
+          "title": "삭제 후 재사용",
+          "description": "전체 삭제·재초기화 후 다시 삽입합니다."
+        },
+        {
+          "id": "independence",
+          "order": 9,
+          "title": "리스트 독립성",
+          "description": "두 헤드 노드의 고리를 독립적으로 관리합니다."
+        }
+      ]
     }
   }
 }

@@ -122,6 +122,8 @@ h1, h2, h3, p {
 .brand {
     display: flex;
     align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
     color: #292831;
     text-decoration: none;
     font-size: 24px;
@@ -130,15 +132,10 @@ h1, h2, h3, p {
 }
 
 .brand-mark {
-    background: #6a61cb;
-    color: #fff;
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    border-radius: 9px;
-    margin-right: 12px;
-    font-size: 23px;
+    width: 40px;
+    height: 40px;
+    display: block;
+    object-fit: contain;
 }
 
 .header-description {
@@ -207,7 +204,7 @@ h1, h2, h3, p {
     padding: 0 12px;
     gap: 10px;
     border: 1px solid #747775;
-    border-radius: 4px;
+    border-radius: 20px;
     background: #fff;
     color: #1f1f1f;
     font-family: Roboto, Arial, sans-serif;
@@ -327,6 +324,7 @@ a.primary-button, a.secondary-button {
 }
 
 .catalog-category select,
+.language-select select,
 .catalog-search input {
     height: 44px;
     border: 1px solid #dedbe8;
@@ -341,7 +339,8 @@ a.primary-button, a.secondary-button {
     width: 160px;
 }
 
-.catalog-category select {
+.catalog-category select,
+.language-select select {
     width: 100%;
     padding: 0 38px 0 12px;
     appearance: none;
@@ -547,6 +546,38 @@ h1 {
     margin-top: 10px;
     color: #7b7e89;
     font-size: 14px;
+}
+
+.exercise-heading > div:first-child {
+    flex: 1;
+}
+
+.language-switch {
+    position: relative;
+}
+
+.language-status {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: max-content;
+    max-width: 240px;
+    color: #7b7e89;
+    font-size: 12px;
+}
+
+.language-status[role="alert"] {
+    color: #c34242;
+}
+
+.language-select {
+    display: flex;
+    flex-shrink: 0;
+    font-size: 14px;
+}
+
+.language-select select {
+    cursor: pointer;
 }
 
 .primary-button, .secondary-button {
@@ -2169,7 +2200,8 @@ h1 {
 
     .site-header {
         height: 66px;
-        padding: 0 20px;
+        padding: 0 16px;
+        gap: 16px;
     }
 
     .workspace.account-workspace {
@@ -2177,7 +2209,16 @@ h1 {
     }
 
     .brand {
-        font-size: 20px;
+        font-size: 18px;
+    }
+
+    .brand-mark {
+        width: 32px;
+        height: 32px;
+    }
+
+    .header-links {
+        gap: 12px;
     }
 
     .local-label {

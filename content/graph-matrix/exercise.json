@@ -1,5 +1,6 @@
 {
   "id": "graph-matrix",
+  "displayOrder": 1,
   "version": "1.0.0",
   "title": "인접 행렬",
   "category": "graph",
@@ -379,6 +380,113 @@
         "description": "INIT n으로 현재 그래프를 비우고 정점 n개를 만듭니다. VERTEX는 정점 하나, EDGE u v는 간선을 추가합니다. SHOW는 현재 연결 정보를 출력합니다. USE 0 또는 USE 1로 독립된 두 그래프 중 하나를 선택합니다.",
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "init_graph",
+            "description": "정점 수를 0으로 만들고 전체 연결 저장소를 초기화합니다."
+          },
+          {
+            "function": "insert_vertex",
+            "description": "다음 번호의 정점을 추가합니다. 50개를 넘으면 OverflowError를 발생시킵니다."
+          },
+          {
+            "function": "insert_edge",
+            "description": "유효한 두 정점을 양방향으로 연결합니다. 중복 간선은 유지하고 잘못된 정점이나 자기 간선은 ValueError를 발생시킵니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "GraphType",
+            "description": "정점 수 n과 50×50 인접 행렬 adj_mat를 보관합니다. 각 행은 별도 리스트이며 0·1로 연결을 나타냅니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 그래프 표현",
+            "description": "Python 리스트의 행렬과 노드 객체로 그래프 연결을 표현합니다."
+          }
+        ]
+      },
+      "contract": {
+        "scope": "제공된 자료형과 선언에 맞춰 3개 함수를 구현합니다. 입력 처리와 보조 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "init_graph",
+            "signature": "def init_graph(g: GraphType) -> None",
+            "behavior": "정점 수를 0으로 만들고 전체 연결 저장소를 초기화합니다."
+          },
+          {
+            "name": "insert_vertex",
+            "signature": "def insert_vertex(g: GraphType) -> None",
+            "behavior": "다음 번호의 정점을 추가합니다. 50개를 넘으면 OverflowError를 발생시킵니다."
+          },
+          {
+            "name": "insert_edge",
+            "signature": "def insert_edge(g: GraphType, u: int, v: int) -> None",
+            "behavior": "유효한 두 정점을 양방향으로 연결합니다. 중복 간선은 유지하고 잘못된 정점이나 자기 간선은 ValueError를 발생시킵니다."
+          }
+        ],
+        "requirements": [
+          "무방향·비가중치 단순 그래프이며 정점은 0~n-1, 최대 50개입니다. 자기 간선은 허용하지 않습니다.",
+          "중복 간선은 새로 추가하지 않습니다.",
+          "잘못된 간선 정점과 자기 간선, 50개를 넘는 정점 추가는 예외를 발생시킵니다.",
+          "정상 생성·추가·연결 정리 중 출력하지 않습니다.",
+          "정상 연산은 순회 함수 외에는 출력하지 않습니다. 입력 처리와 보조 출력은 사이트가 담당합니다."
+        ],
+        "assessmentScope": "반환값·출력·원본 보존과 그래프 구조를 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
+      },
+      "criteria": [
+        {
+          "id": "initial",
+          "order": 1,
+          "title": "초기화",
+          "description": "정점 수와 모든 연결 정보를 비웁니다."
+        },
+        {
+          "id": "vertices",
+          "order": 2,
+          "title": "정점 추가",
+          "description": "정점을 순서대로 추가합니다."
+        },
+        {
+          "id": "edges",
+          "order": 3,
+          "title": "양방향 연결",
+          "description": "간선을 양쪽에 저장합니다."
+        },
+        {
+          "id": "duplicates",
+          "order": 4,
+          "title": "중복 간선",
+          "description": "같은 간선을 다시 추가해도 중복되지 않습니다."
+        },
+        {
+          "id": "errors",
+          "order": 5,
+          "title": "범위·포화 처리",
+          "description": "잘못된 정점·자기 간선·정점 수 초과를 오류 종료합니다."
+        },
+        {
+          "id": "boundary",
+          "order": 6,
+          "title": "최대 크기",
+          "description": "50개 정점의 경계와 많은 간선을 처리합니다."
+        },
+        {
+          "id": "reuse",
+          "order": 7,
+          "title": "초기화·독립성",
+          "description": "다시 초기화하거나 두 그래프를 독립적으로 사용합니다."
+        }
+      ]
     }
   }
 }

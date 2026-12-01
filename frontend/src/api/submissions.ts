@@ -6,7 +6,6 @@ export interface SubmissionRequest {
     contentVersion: string
     language: string
     code: string
-    referenceViewed: boolean
 }
 
 export function createSubmission(request: SubmissionRequest, signal: AbortSignal) {
@@ -26,7 +25,6 @@ export interface SubmissionSummary {
     exerciseId: string
     contentVersion: string
     language: string
-    referenceViewed: boolean
     submittedAt: string
     job: {
         jobId: string
@@ -50,13 +48,12 @@ export interface SubmissionDetails {
     contentVersion: string
     language: string
     code: string
-    referenceViewed: boolean
     submittedAt: string
     job: Job
 }
 
-export function getSubmissions(exerciseId: string, page: string, signal: AbortSignal) {
-    return requestApi<SubmissionPage>(`/api/submissions?exerciseId=${encodeURIComponent(exerciseId)}&language=c&page=${encodeURIComponent(page)}`, { signal })
+export function getSubmissions(exerciseId: string, page: string, signal: AbortSignal, language = 'c') {
+    return requestApi<SubmissionPage>(`/api/submissions?exerciseId=${encodeURIComponent(exerciseId)}&language=${encodeURIComponent(language)}&page=${encodeURIComponent(page)}`, { signal })
 }
 
 export function getSubmission(id: string, signal: AbortSignal) {

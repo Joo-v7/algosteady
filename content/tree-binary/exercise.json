@@ -1,6 +1,7 @@
 {
   "id": "tree-binary",
-  "version": "1.0.1",
+  "displayOrder": 1,
+  "version": "1.0.0",
   "title": "이진 트리 구성",
   "category": "tree",
   "kind": "data-structure",
@@ -222,6 +223,103 @@
         ],
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "structure": [
+          {
+            "name": "TreeNode",
+            "description": "값 data와 좌우 자식 참조 left·right를 보관합니다. 빈 자식은 None입니다."
+          }
+        ],
+        "operations": [
+          {
+            "function": "create_node",
+            "description": "새 TreeNode에 data와 전달받은 두 자식 참조를 그대로 저장해 반환합니다. 기존 자식을 복제하거나 변경하지 않습니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "노드 객체와 참조",
+            "description": "Python은 객체의 참조로 노드를 연결하고 메모리 회수는 자동으로 관리합니다."
+          }
+        ],
+        "concept": {
+          "title": "노드 하나에 두 개의 자식 링크",
+          "paragraphs": [
+            "이진 트리의 노드는 자식을 최대 두 개 가집니다. left는 왼쪽 자식, right는 오른쪽 자식의 참조입니다. 자식이 없는 쪽은 None이며, 두 자식이 모두 없는 노드를 단말 노드라고 합니다.",
+            "루트는 트리의 맨 위 노드입니다. 단말 노드를 먼저 만든 뒤 그 참조를 부모 노드에 연결하면 작은 서브트리부터 전체 트리를 구성할 수 있습니다. 빈 트리의 루트는 None입니다.",
+            "이진 트리는 왼쪽과 오른쪽의 위치를 구분합니다. 여기서는 값의 크기로 자식을 정하지 않습니다. 이진 탐색 트리의 정렬 규칙과 구분합니다. 노드 한 개 생성은 O(1), n개 노드 구성과 저장 공간은 O(n)입니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 TreeNode를 사용해 1개 함수를 구현합니다.",
+        "functions": [
+          {
+            "name": "create_node",
+            "signature": "def create_node(data: int, left: TreeNode | None, right: TreeNode | None) -> TreeNode",
+            "behavior": "새 TreeNode에 data와 전달받은 두 자식 참조를 그대로 저장해 반환합니다. 기존 자식을 복제하거나 변경하지 않습니다."
+          }
+        ],
+        "requirements": [
+          "제공된 클래스·필드와 함수 규격을 유지합니다. 노드 생성·연결과 핵심 알고리즘을 직접 구현합니다.",
+          "서로 다른 자료구조의 노드는 공유하지 않습니다. 입력 처리·테스트 호출·보조 출력은 사이트가 담당합니다.",
+          "노드 메모리는 Python이 관리합니다. 명시적인 할당·해제나 할당 실패 처리는 검사하지 않습니다."
+        ],
+        "assessmentScope": "반환값·출력과 실제 노드 객체의 연결·보존을 검사합니다. 코드 스타일·시간 복잡도·재귀 사용 여부는 정적으로 검사하지 않습니다.",
+        "errorHandling": {},
+        "errors": {}
+      },
+      "criteria": [
+        {
+          "id": "leaf",
+          "order": 1,
+          "title": "단말 노드",
+          "description": "두 자식이 None인 노드를 생성합니다."
+        },
+        {
+          "id": "left",
+          "order": 2,
+          "title": "왼쪽 자식",
+          "description": "전달한 왼쪽 자식의 참조를 유지합니다."
+        },
+        {
+          "id": "right",
+          "order": 3,
+          "title": "오른쪽 자식",
+          "description": "전달한 오른쪽 자식의 참조를 유지합니다."
+        },
+        {
+          "id": "both",
+          "order": 4,
+          "title": "두 서브트리 연결",
+          "description": "좌우 위치를 구분해 서브트리를 연결합니다."
+        },
+        {
+          "id": "preservation",
+          "order": 5,
+          "title": "기존 노드 보존",
+          "description": "자식의 값과 연결을 바꾸지 않습니다."
+        },
+        {
+          "id": "independence",
+          "order": 7,
+          "title": "트리 독립성",
+          "description": "별개 트리와 같은 값의 노드를 구분합니다."
+        },
+        {
+          "id": "reuse",
+          "order": 8,
+          "title": "정리 후 재사용",
+          "description": "초기화 후 다시 트리를 구성합니다."
+        }
+      ]
     }
   }
 }

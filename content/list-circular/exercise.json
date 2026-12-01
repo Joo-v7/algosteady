@@ -1,5 +1,6 @@
 {
   "id": "list-circular",
+  "displayOrder": 2,
   "version": "1.0.0",
   "title": "원형 연결 리스트",
   "category": "linked-list",
@@ -278,6 +279,125 @@
         ],
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "structure": [
+          {
+            "name": "ListNode",
+            "description": "값 data와 다음 노드 참조 link를 보관합니다. 연결이 없으면 None입니다."
+          },
+          {
+            "name": "head",
+            "description": "마지막 노드의 참조입니다. head.link는 첫 노드이며, 빈 리스트이면 head는 None입니다."
+          }
+        ],
+        "operations": [
+          {
+            "function": "insert_first",
+            "description": "빈 리스트이면 자기 자신을 가리키는 새 노드를 반환합니다. 그 외에는 첫 노드 앞에 연결하고 마지막 노드인 기존 head를 유지합니다."
+          },
+          {
+            "function": "insert_last",
+            "description": "새 노드를 마지막과 첫 노드 사이에 연결하고 새 마지막 노드를 반환합니다. 빈 리스트이면 자기 자신을 가리킵니다."
+          },
+          {
+            "function": "print_list",
+            "description": "head.link부터 한 바퀴만 순회하며 값마다 화살표를 출력하고 줄바꿈합니다. 빈 리스트는 출력하지 않습니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "노드 객체와 참조",
+            "description": "Python은 객체의 참조로 노드를 연결하고 메모리 회수는 자동으로 관리합니다."
+          }
+        ],
+        "concept": {
+          "title": "마지막 link가 처음으로 돌아오는 고리",
+          "paragraphs": [
+            "단일 연결 리스트의 마지막 link는 None이지만 원형 연결 리스트의 마지막 link는 첫 노드를 가리킵니다. 노드가 하나이면 자기 자신을 가리킵니다.",
+            "이 구현에서 head는 마지막 노드입니다. 첫 노드는 head.link로 찾습니다. 앞 삽입은 기존 head를 유지하고 뒤 삽입은 새 노드로 head를 바꿉니다.",
+            "순회를 None까지 계속하면 멈추지 않습니다. 시작 노드로 돌아왔는지 확인해 한 바퀴만 출력합니다. 앞·뒤 삽입은 O(1), 순회는 O(n), 저장 공간은 O(n)입니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 ListNode를 사용해 3개 함수를 구현합니다.",
+        "functions": [
+          {
+            "name": "insert_first",
+            "signature": "def insert_first(head: ListNode | None, value: int) -> ListNode",
+            "behavior": "빈 리스트이면 자기 자신을 가리키는 새 노드를 반환합니다. 그 외에는 첫 노드 앞에 연결하고 마지막 노드인 기존 head를 유지합니다."
+          },
+          {
+            "name": "insert_last",
+            "signature": "def insert_last(head: ListNode | None, value: int) -> ListNode",
+            "behavior": "새 노드를 마지막과 첫 노드 사이에 연결하고 새 마지막 노드를 반환합니다. 빈 리스트이면 자기 자신을 가리킵니다."
+          },
+          {
+            "name": "print_list",
+            "signature": "def print_list(head: ListNode | None) -> None",
+            "behavior": "head.link부터 한 바퀴만 순회하며 값마다 화살표를 출력하고 줄바꿈합니다. 빈 리스트는 출력하지 않습니다."
+          }
+        ],
+        "requirements": [
+          "제공된 클래스·필드와 함수 규격을 유지합니다. 노드 생성·연결과 핵심 알고리즘을 직접 구현합니다.",
+          "서로 다른 자료구조의 노드는 공유하지 않습니다. 입력 처리·테스트 호출·보조 출력은 사이트가 담당합니다.",
+          "노드 메모리는 Python이 관리합니다. 명시적인 할당·해제나 할당 실패 처리는 검사하지 않습니다."
+        ],
+        "assessmentScope": "반환값·출력과 실제 노드 객체의 연결·보존을 검사합니다. 코드 스타일·시간 복잡도·재귀 사용 여부는 정적으로 검사하지 않습니다.",
+        "errorHandling": {},
+        "errors": {}
+      },
+      "criteria": [
+        {
+          "id": "insert-first",
+          "order": 1,
+          "title": "앞 삽입",
+          "description": "앞에 연결하고 기존 마지막 노드를 유지합니다."
+        },
+        {
+          "id": "insert-last",
+          "order": 2,
+          "title": "뒤 삽입",
+          "description": "뒤에 연결하고 head를 새 마지막 노드로 바꿉니다."
+        },
+        {
+          "id": "closure",
+          "order": 3,
+          "title": "순환 연결",
+          "description": "한 노드의 자기 연결과 여러 바퀴 순회를 확인합니다."
+        },
+        {
+          "id": "traversal",
+          "order": 4,
+          "title": "한 바퀴 출력",
+          "description": "첫 노드부터 한 번씩 출력하고 연결을 유지합니다."
+        },
+        {
+          "id": "empty",
+          "order": 5,
+          "title": "빈 리스트",
+          "description": "빈 순회는 아무것도 출력하지 않습니다."
+        },
+        {
+          "id": "reuse",
+          "order": 7,
+          "title": "재초기화와 재사용",
+          "description": "중복 값과 재초기화 후 재삽입을 확인합니다."
+        },
+        {
+          "id": "independence",
+          "order": 8,
+          "title": "리스트 독립성",
+          "description": "두 리스트를 독립적으로 연결합니다."
+        }
+      ]
     }
   }
 }

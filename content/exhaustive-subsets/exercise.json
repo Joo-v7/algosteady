@@ -1,5 +1,6 @@
 {
   "id": "exhaustive-subsets",
+  "displayOrder": 3,
   "version": "1.0.0",
   "title": "완전 탐색 — 부분집합 생성",
   "category": "exhaustive",
@@ -255,6 +256,44 @@
       "inputProtocol": {
         "description": "GENERATE n을 각 줄에 입력합니다. 호출 코드는 초기 재귀 인자와 빈 작업 배열을 제공하며 함수가 결과를 직접 출력합니다.",
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "generate_subsets",
+            "description": "현재 원소 제외 후 포함 순서로 모든 부분집합을 출력하고 선택 상태를 복구합니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "selected",
+            "description": "인덱스가 원소를 나타내고 값 0·1이 포함 여부를 나타냅니다."
+          }
+        ],
+        "notes": []
+      },
+      "contract": {
+        "scope": "제공된 타입·상수와 함수 선언에 맞춰 핵심 함수를 구현합니다. 입력 처리와 테스트 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "generate_subsets",
+            "signature": "def generate_subsets(n: int, index: int, selected: list[int]) -> None",
+            "behavior": "현재 원소 제외 후 포함 순서로 모든 부분집합을 출력하고 선택 상태를 복구합니다."
+          }
+        ],
+        "requirements": [
+          "0≤n≤10이며 index=1부터 호출합니다. n=0이면 빈 집합을 한 번 출력합니다.",
+          "selected는 MAX_N+1칸의 0이며 1~n만 사용하고 호출 뒤 모든 칸을 0으로 복구합니다.",
+          "제공된 print_sequence로 선택한 값을 증가하는 순서로 출력합니다."
+        ],
+        "assessmentScope": "반환값·출력·자료구조 상태와 입력 보존을 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
       }
     }
   }

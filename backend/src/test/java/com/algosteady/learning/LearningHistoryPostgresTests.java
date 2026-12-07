@@ -1,13 +1,12 @@
 package com.algosteady.learning;
 
 import com.algosteady.judging.domain.ExecutionJob;
+import com.algosteady.exercise.service.ExerciseService;
 import com.algosteady.judging.repository.ExecutionJobRepository;
 import com.algosteady.judging.service.ExecutionWorker;
 import com.algosteady.learning.repository.DailyLearningCompletionRepository;
 import com.algosteady.learning.repository.DailyLearningRepository;
-import com.algosteady.member.service.MemberCommandService;
-import com.algosteady.training.domain.Submission;
-import com.algosteady.training.repository.SubmissionRepository;
+import com.algosteady.member.service.MemberService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +40,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 실제 PostgreSQL 기반 학습 현황·연도별 기록·회원 격리 검증 */
+/**
+ * 실제 PostgreSQL 기반 학습 현황·연도별 기록·회원 격리 검증
+ *
+ * @author Joo
+ * @since 2026.11
+ */
 @SpringBootTest
 @Transactional
 @EnabledIfSystemProperty(named = "algosteady.postgres.tests", matches = "true")
@@ -63,23 +67,27 @@ class LearningHistoryPostgresTests {
     private ExecutionJobRepository executionJobRepository;
 
     @Autowired
-    private SubmissionRepository submissionRepository;
+    private MemberService memberService;
 
     @Autowired
-    private MemberCommandService memberCommandService;
+    private ExerciseService exerciseService;
 
     @Autowired
     private EntityManager entityManager;
 
     private MockMvc mockMvc;
     private UUID memberId;
+    private String factorialVersion;
+    private String powerVersion;
     private UUID otherMemberId;
     private final Instant now = Instant.parse("2028-01-02T21:00:00Z");
 
     @BeforeEach
     void setUp() {
-        memberId = memberCommandService.login("test", UUID.randomUUID().toString(), "history@example.com", "학습 기록 회원").getId();
-        otherMemberId = memberCommandService.login("test", UUID.randomUUID().toString(), "other@example.com", "다른 회원").getId();
+        factorialVersion = exerciseService.findDetails("recursion-factorial", "c").getVersion();
+        powerVersion = exerciseService.findDetails("recursion-power", "c").getVersion();
+        memberId = memberService.login("test", UUID.randomUUID().toString(), "history@example.com", "학습 기록 회원").getId();
+        otherMemberId = memberService.login("test", UUID.randomUUID().toString(), "other@example.com", "다른 회원").getId();
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
                 .build();
@@ -179,9 +187,9 @@ class LearningHistoryPostgresTests {
         LocalDate date = LocalDate.of(2028, 1, 3);
         dailyLearningRepository.assign(date, "recursion-factorial");
         Instant acceptedAt = now.plusSeconds(offsetSeconds);
-        ExecutionJob job = ExecutionJob.createGrading(memberId, "recursion-factorial", "1.0.0", "c", "code", acceptedAt);
+        ExecutionJob job = ExecutionJob.createGrading(memberId, "recursion-factorial", factorialVersion, "c", "code", acceptedAt);
         executionJobRepository.save(job);
-        submissionRepository.save(Submission.create(memberId, "recursion-factorial", "1.0.0", "c", "code", false, job.getId(), acceptedAt));
+
         entityManager.flush();
         entityManager.clear();
         DefaultOAuth2User user = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")), Map.of("member_id", memberId.toString()), "member_id");
@@ -204,13 +212,13 @@ class LearningHistoryPostgresTests {
     void findToday_success_excludesUnrelatedAttempts() throws Exception {
         // given
         dailyLearningRepository.assign(LocalDate.of(2028, 1, 3), "recursion-factorial");
-        ExecutionJob otherMemberJob = ExecutionJob.createGrading(otherMemberId, "recursion-factorial", "1.0.0", "c", "code", now);
-        ExecutionJob otherExerciseJob = ExecutionJob.createGrading(memberId, "recursion-power", "1.0.0", "c", "code", now);
+        ExecutionJob otherMemberJob = ExecutionJob.createGrading(otherMemberId, "recursion-factorial", factorialVersion, "c", "code", now);
+        ExecutionJob otherExerciseJob = ExecutionJob.createGrading(memberId, "recursion-power", powerVersion, "c", "code", now);
         for (ExecutionJob job : List.of(otherMemberJob, otherExerciseJob)) {
             executionJobRepository.save(job);
-            submissionRepository.save(Submission.create(job.getMemberId(), job.getExerciseId(), "1.0.0", "c", "code", false, job.getId(), now));
+
         }
-        executionJobRepository.save(ExecutionJob.create("recursion-factorial", "1.0.0", "c", "code", "example"));
+        executionJobRepository.save(ExecutionJob.create("recursion-factorial", factorialVersion, "c", "code", "example"));
         entityManager.flush();
         DefaultOAuth2User user = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")), Map.of("member_id", memberId.toString()), "member_id");
 
@@ -223,6 +231,12 @@ class LearningHistoryPostgresTests {
         }
     }
 
+    /**
+     * 서버 시각을 고정한 회원 학습 기록 조회
+     * @param timestamp 고정할 서버 시각
+     * @param query 조회 URL에 붙일 쿼리 문자열
+     * @return 학습 기록 HTTP 응답 검증 대상
+     */
     private ResultActions findHistory(Instant timestamp, String query) throws Exception {
         DefaultOAuth2User user = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")), Map.of("member_id", memberId.toString()), "member_id");
         try (MockedStatic<Instant> clock = Mockito.mockStatic(Instant.class, Mockito.CALLS_REAL_METHODS)) {
@@ -231,15 +245,20 @@ class LearningHistoryPostgresTests {
         }
     }
 
+    /**
+     * 회원의 지정 학습 날짜에 최초 통과 제출과 완료 기록 저장
+     * @param ownerId 기록을 소유할 회원 ID
+     * @param date 완료 처리할 학습 날짜
+     * @return 통과 제출 ID
+     */
     private UUID saveCompletion(UUID ownerId, LocalDate date) {
         Instant acceptedAt = date.atTime(6, 0).atZone(ZoneId.of("Asia/Seoul")).toInstant();
         dailyLearningRepository.assign(date, "recursion-factorial");
-        ExecutionJob job = ExecutionJob.createGrading(ownerId, "recursion-factorial", "1.0.0", "c", "code", acceptedAt);
+        ExecutionJob job = ExecutionJob.createGrading(ownerId, "recursion-factorial", factorialVersion, "c", "code", acceptedAt);
         job.complete("{}", false);
         executionJobRepository.save(job);
-        Submission submission = Submission.create(ownerId, "recursion-factorial", "1.0.0", "c", "code", false, job.getId(), acceptedAt);
-        submissionRepository.save(submission);
+
         dailyLearningCompletionRepository.complete(ownerId, date, job.getId(), acceptedAt.plusSeconds(1));
-        return submission.getId();
+        return job.getId();
     }
 }

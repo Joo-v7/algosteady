@@ -2,10 +2,11 @@ import type { ReactNode } from 'react'
 import type { GraphStep } from '../api/exercises'
 
 // 그래프 연결·저장 방식·순회 상태 표시
-export default function GraphDiagram({ step, representation, directed = false }: {
+export default function GraphDiagram({ step, representation, directed = false, nullLabel = 'NULL' }: {
     step: GraphStep
     representation: 'matrix' | 'list' | 'edges'
     directed?: boolean
+    nullLabel?: string
 }) {
     const nodes = step.adjacency.map((neighbors, vertex) => {
         const angle = vertex * 2 * Math.PI / step.adjacency.length - Math.PI / 2
@@ -65,7 +66,7 @@ export default function GraphDiagram({ step, representation, directed = false }:
                     {nodes.map(node => (
                         <li key={node.vertex} data-active={step.activeNode === node.vertex}>
                             <strong>{node.vertex}</strong>
-                            <span>{`→ ${node.neighbors.map(neighbor => `${neighbor} → `).join('')}NULL`}</span>
+                            <span>{`→ ${node.neighbors.map(neighbor => `${neighbor} → `).join('')}${nullLabel}`}</span>
                         </li>
                     ))}
                 </ol>

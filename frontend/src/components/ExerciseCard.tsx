@@ -19,7 +19,7 @@ export default function ExerciseCard({ exercise, featured = false, dailyComplete
                 <Heading>{exercise.title}</Heading>
                 <p className="exercise-card-description">{exercise.description}</p>
                 <div className="concept-tags">
-                    <span>{exercise.languages.join(' · ').toUpperCase()}</span>
+                    <span>{exercise.languages.map(language => language === 'python' ? 'Python' : language.toUpperCase()).join(' · ')}</span>
                     <span>{presentation.listTag}</span>
                     <span>채점 기준 {exercise.criteria.length}개</span>
                 </div>

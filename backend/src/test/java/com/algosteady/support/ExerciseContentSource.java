@@ -17,7 +17,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** 콘텐츠 파일 기반 공통 테스트 대상 조회 */
+/**
+ * 콘텐츠 파일 기반 공통 테스트 대상 조회
+ *
+ * @author Joo
+ * @since 2026.10
+ */
 public final class ExerciseContentSource {
 
     private ExerciseContentSource() {
@@ -56,6 +61,30 @@ public final class ExerciseContentSource {
         for (Resource resource : contents()) {
             JsonNode content = jsonMapper.readTree(resource.getContentAsString(StandardCharsets.UTF_8));
             arguments.add(Arguments.of(content.path("id").asString(), content.path("version").asString()));
+        }
+        return arguments.stream();
+    }
+
+    /**
+     * API·실행 검증에 사용할 콘텐츠와 지원 언어 조회
+     * @return 콘텐츠 리소스와 언어 코드 인자 목록
+     */
+    public static Stream<Arguments> languageContents() throws IOException {
+        JsonMapper jsonMapper = JsonMapper.builder().build();
+        List<Arguments> arguments = new ArrayList<>();
+        String selectedLanguage = System.getProperty("algosteady.content.language");
+        String selectedCategories = System.getProperty("algosteady.content.categories");
+        for (Resource resource : contents()) {
+            JsonNode content = jsonMapper.readTree(resource.getContentAsString(StandardCharsets.UTF_8));
+            if (selectedCategories != null && !Set.of(selectedCategories.split(",")).contains(content.path("category").asString())) {
+                continue;
+            }
+            for (String language : content.path("languages").propertyNames()) {
+                if (selectedLanguage != null && !selectedLanguage.equals(language)) {
+                    continue;
+                }
+                arguments.add(Arguments.of(resource, language));
+            }
         }
         return arguments.stream();
     }

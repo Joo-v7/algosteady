@@ -1,5 +1,6 @@
 {
   "id": "string-brute-force",
+  "displayOrder": 1,
   "version": "1.0.0",
   "title": "단순 문자열 검색 (Brute Force)",
   "category": "string",
@@ -158,6 +159,56 @@
       "inputProtocol": {
         "description": "FIND 다음 두 줄은 본문과 패턴입니다. 빈 줄은 빈 문자열이며 INDEX 위치를 출력합니다.",
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "brute_force_search",
+            "description": "첫 일치 위치를 반환하고 없으면 -1을 반환합니다. 빈 패턴은 0입니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "text·pattern",
+            "description": "변경할 수 없는 str이며 len으로 길이를 확인합니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 문자열 검색",
+            "description": "str.find는 부분 문자열이 처음 나타나는 위치를 반환합니다."
+          }
+        ],
+        "concept": {
+          "title": "시작 위치를 한 칸씩 옮기는 문자열 검색",
+          "paragraphs": [
+            "본문의 각 시작 위치에서 패턴을 처음부터 비교합니다. 도중에 다르면 시작 위치를 한 칸 옮기고 패턴 인덱스를 0으로 되돌립니다.",
+            "처음으로 패턴 전체가 일치한 위치를 반환하고 없으면 -1입니다. 빈 패턴은 0에서 일치하며 문자열의 길이는 len으로 구합니다.",
+            "본문 길이 N, 패턴 길이 M일 때 최악 시간은 O(NM), 보조 공간은 O(1)입니다. 입력은 ASCII이며 공백과 대소문자를 구분합니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 타입·상수와 함수 선언에 맞춰 핵심 함수를 구현합니다. 입력 처리와 테스트 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "brute_force_search",
+            "signature": "def brute_force_search(text: str, pattern: str) -> int",
+            "behavior": "첫 일치 위치를 반환하고 없으면 -1을 반환합니다. 빈 패턴은 0입니다."
+          }
+        ],
+        "requirements": [
+          "본문은 최대 127자, 패턴은 최대 63자의 출력 가능한 ASCII입니다. 공백과 대소문자를 구분합니다.",
+          "인덱스는 0부터 시작합니다. str.find·index로 핵심 검색을 대체하지 않고 문자 비교를 직접 구현합니다. 결과는 출력하지 않습니다."
+        ],
+        "assessmentScope": "반환값·출력·자료구조 상태와 입력 보존을 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
       }
     }
   }

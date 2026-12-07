@@ -25,23 +25,28 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** 콘텐츠 기준 코드와 대표 오답의 실제 실행 검증 */
+/**
+ * 콘텐츠 기준 코드와 대표 오답의 실제 실행 검증
+ *
+ * @author Joo
+ * @since 2026.10
+ */
 @EnabledIfSystemProperty(named = "algosteady.docker.tests", matches = "true")
 class ExerciseContentDockerTests {
 
     private final DockerExecutionFixture fixture = new DockerExecutionFixture();
 
     @ParameterizedTest
-    @MethodSource("com.algosteady.support.ExerciseContentSource#contents")
+    @MethodSource("com.algosteady.support.ExerciseContentSource#languageContents")
     @DisplayName("과제 기준 코드의 전체 테스트를 실제 실행으로 검증합니다.")
-    void execute_success_withContentReference(Resource contentResource) throws Exception {
+    void execute_success_withContentReference(Resource contentResource, String languageId) throws Exception {
         // given
         JsonNode metadata = JsonMapper.builder().build().readTree(contentResource.getContentAsString(StandardCharsets.UTF_8));
-        JsonNode language = metadata.path("languages").path("c");
+        JsonNode language = metadata.path("languages").path(languageId);
         JsonNode tests = JsonMapper.builder().build().readTree(contentResource.createRelative(language.path("tests").asString()).getContentAsString(StandardCharsets.UTF_8));
         List<TestInput> inputs = new ArrayList<>();
         tests.forEach(test -> inputs.add(new TestInput(test.path("id").asString(), test.path("input").asString())));
-        ExecutionRequest request = new ExecutionRequest(LanguageSpec.C,
+        ExecutionRequest request = new ExecutionRequest(LanguageSpec.fromId(languageId),
                 contentResource.createRelative(language.path("reference").asString()).getContentAsString(StandardCharsets.UTF_8),
                 contentResource.createRelative(language.path("harness").asString()).getContentAsString(StandardCharsets.UTF_8), inputs);
 

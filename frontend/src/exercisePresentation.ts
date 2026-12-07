@@ -213,7 +213,7 @@ const categories = {
 }>
 
 // 목록·상세의 분류와 저장 방식별 표시 문구 결정
-export function getExercisePresentation(exercise: Pick<ExerciseSummary, 'category' | 'contract'>) {
+export function getExercisePresentation(exercise: Pick<ExerciseSummary, 'category' | 'contract'> & { language?: string }) {
     const presentation = { ...categories[exercise.category] }
     const { category, contract } = exercise
 
@@ -300,6 +300,12 @@ export function getExercisePresentation(exercise: Pick<ExerciseSummary, 'categor
                 presentation.listTag = `고정 배열 · 용량 ${contract.capacity}`
             }
             break
+    }
+    if (exercise.language === 'python' && (contract.storage === 'linked' || category === 'linked-list')) {
+        presentation.note = presentation.note.replaceAll('포인터', '참조').replaceAll('동적 메모리', '노드 객체')
+        presentation.introduction = presentation.introduction.replace('포인터와 메모리 관리', '노드 참조와 연결').replace('포인터', '참조')
+        presentation.detail = presentation.detail.replaceAll('->', '.')
+        presentation.listTag = '연결 리스트 · 노드 객체'
     }
     return presentation
 }

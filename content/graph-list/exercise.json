@@ -1,5 +1,6 @@
 {
   "id": "graph-list",
+  "displayOrder": 2,
   "version": "1.0.0",
   "title": "인접 리스트",
   "category": "graph",
@@ -418,6 +419,136 @@
         "description": "INIT n으로 현재 그래프를 비우고 정점 n개를 만듭니다. VERTEX는 정점 하나, EDGE u v는 간선을 추가합니다. SHOW는 현재 연결 정보를 출력합니다. USE 0 또는 USE 1로 독립된 두 그래프 중 하나를 선택합니다. FREE는 모든 노드를 해제하고 STATS는 누적 할당·해제 횟수를 출력합니다.",
         "harnessErrorExitCode": 2
       }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "init_graph",
+            "description": "정점 수를 0으로 만들고 전체 연결 저장소를 초기화합니다."
+          },
+          {
+            "function": "insert_vertex",
+            "description": "다음 번호의 정점을 추가합니다. 50개를 넘으면 OverflowError를 발생시킵니다."
+          },
+          {
+            "function": "insert_edge",
+            "description": "유효한 두 정점을 양방향으로 연결합니다. 중복 간선은 유지하고 잘못된 정점이나 자기 간선은 ValueError를 발생시킵니다. 새 간선은 양쪽 목록의 앞에 GraphNode로 연결합니다."
+          },
+          {
+            "function": "free_graph",
+            "description": "모든 인접 리스트의 시작 참조를 None으로 설정하고 정점 수를 0으로 만듭니다. 빈 그래프에 다시 호출할 수 있습니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "GraphNode",
+            "description": "이웃 번호 vertex와 다음 노드 link를 보관합니다. 끝은 None입니다."
+          },
+          {
+            "name": "GraphType",
+            "description": "정점 수 n과 정점별 첫 노드 참조 adj_list를 보관합니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 그래프 표현",
+            "description": "Python 리스트의 행렬과 노드 객체로 그래프 연결을 표현합니다."
+          }
+        ],
+        "concept": {
+          "title": "인접 리스트의 정점과 연결",
+          "paragraphs": [
+            "adj_list[v]는 정점 v의 이웃 목록을 가리킵니다. 각 GraphNode는 이웃의 번호 vertex와 다음 노드 link를 저장합니다. 이 실습은 가중치와 자기 간선이 없는 무방향 단순 그래프입니다.",
+            "u-v 간선을 넣으면 u 목록에 v를, v 목록에 u를 추가합니다. 두 목록의 맨 앞에 삽입하므로 나중에 연결한 이웃이 먼저 보입니다.",
+            "같은 간선이나 반대 방향으로 표현한 중복 간선은 새 노드를 만들지 않습니다. free_graph는 모든 노드를 해제하고 참조와 정점 수를 초기 상태로 돌립니다.",
+            "공간은 O(V+E), 한 정점의 이웃 순회는 O(degree(v))입니다. 이 구현의 간선 추가는 중복 확인 때문에 O(degree(u))가 필요합니다. init_graph는 새 객체 또는 free_graph로 비운 객체에 호출합니다."
+          ]
+        }
+      },
+      "contract": {
+        "scope": "제공된 자료형과 선언에 맞춰 4개 함수를 구현합니다. 입력 처리와 보조 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "init_graph",
+            "signature": "def init_graph(g: GraphType) -> None",
+            "behavior": "정점 수를 0으로 만들고 전체 연결 저장소를 초기화합니다."
+          },
+          {
+            "name": "insert_vertex",
+            "signature": "def insert_vertex(g: GraphType) -> None",
+            "behavior": "다음 번호의 정점을 추가합니다. 50개를 넘으면 OverflowError를 발생시킵니다."
+          },
+          {
+            "name": "insert_edge",
+            "signature": "def insert_edge(g: GraphType, u: int, v: int) -> None",
+            "behavior": "유효한 두 정점을 양방향으로 연결합니다. 중복 간선은 유지하고 잘못된 정점이나 자기 간선은 ValueError를 발생시킵니다. 새 간선은 양쪽 목록의 앞에 GraphNode로 연결합니다."
+          },
+          {
+            "name": "free_graph",
+            "signature": "def free_graph(g: GraphType) -> None",
+            "behavior": "모든 인접 리스트의 시작 참조를 None으로 설정하고 정점 수를 0으로 만듭니다. 빈 그래프에 다시 호출할 수 있습니다."
+          }
+        ],
+        "requirements": [
+          "무방향·비가중치 단순 그래프이며 정점은 0~n-1, 최대 50개입니다. 자기 간선은 허용하지 않습니다.",
+          "중복 간선은 새로 추가하지 않습니다.",
+          "잘못된 간선 정점과 자기 간선, 50개를 넘는 정점 추가는 예외를 발생시킵니다.",
+          "정상 생성·추가·연결 정리 중 출력하지 않습니다.",
+          "정상 연산은 순회 함수 외에는 출력하지 않습니다. 입력 처리와 보조 출력은 사이트가 담당합니다.",
+          "메모리는 Python이 관리하며 free_graph로 연결을 비웁니다. 명시적인 메모리 해제와 할당 실패는 검사하지 않습니다."
+        ],
+        "assessmentScope": "반환값·출력·원본 보존과 그래프 구조를 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
+      },
+      "criteria": [
+        {
+          "id": "initial",
+          "order": 1,
+          "title": "초기화",
+          "description": "정점 수와 모든 연결 정보를 비웁니다."
+        },
+        {
+          "id": "vertices",
+          "order": 2,
+          "title": "정점 추가",
+          "description": "정점을 순서대로 추가합니다."
+        },
+        {
+          "id": "edges",
+          "order": 3,
+          "title": "양방향 연결",
+          "description": "간선을 양쪽에 저장합니다."
+        },
+        {
+          "id": "duplicates",
+          "order": 4,
+          "title": "중복 간선",
+          "description": "같은 간선을 다시 추가해도 중복되지 않습니다."
+        },
+        {
+          "id": "errors",
+          "order": 5,
+          "title": "범위·포화 처리",
+          "description": "잘못된 정점·자기 간선·정점 수 초과를 오류 종료합니다."
+        },
+        {
+          "id": "boundary",
+          "order": 6,
+          "title": "최대 크기",
+          "description": "50개 정점의 경계와 많은 간선을 처리합니다."
+        },
+        {
+          "id": "reuse",
+          "order": 7,
+          "title": "초기화·독립성",
+          "description": "다시 초기화하거나 두 그래프를 독립적으로 사용합니다."
+        }
+      ]
     }
   }
 }

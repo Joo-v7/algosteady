@@ -1,5 +1,6 @@
 {
   "id": "exhaustive-permutations",
+  "displayOrder": 1,
   "version": "1.0.0",
   "title": "완전 탐색 — 순열 생성",
   "category": "exhaustive",
@@ -260,6 +261,49 @@
       "inputProtocol": {
         "description": "GENERATE n r을 각 줄에 입력합니다. 호출 코드는 초기 재귀 인자와 빈 작업 배열을 제공하며 함수가 결과를 직접 출력합니다.",
         "harnessErrorExitCode": 2
+      }
+    },
+    "python": {
+      "standard": "python3.14",
+      "starter": "python/starter.py",
+      "reference": "python/reference.py",
+      "harness": "python/harness.py",
+      "tests": "python/tests.json",
+      "learning": {
+        "operations": [
+          {
+            "function": "generate_permutations",
+            "description": "1~n에서 r개를 중복 없이 골라 사전순으로 출력하고 used를 원래 상태로 복구합니다."
+          }
+        ],
+        "structure": [
+          {
+            "name": "selected·used",
+            "description": "선택한 원소와 사용 여부를 저장하는 리스트입니다."
+          }
+        ],
+        "notes": [
+          {
+            "title": "Python의 itertools.permutations",
+            "description": "itertools.permutations는 원소의 순서를 구분하는 순열을 생성합니다."
+          }
+        ]
+      },
+      "contract": {
+        "scope": "제공된 타입·상수와 함수 선언에 맞춰 핵심 함수를 구현합니다. 입력 처리와 테스트 호출은 사이트가 담당합니다.",
+        "functions": [
+          {
+            "name": "generate_permutations",
+            "signature": "def generate_permutations(n: int, r: int, depth: int, selected: list[int], used: list[int]) -> None",
+            "behavior": "1~n에서 r개를 중복 없이 골라 사전순으로 출력하고 used를 원래 상태로 복구합니다."
+          }
+        ],
+        "requirements": [
+          "0≤r≤n≤7이며 depth=0부터 호출합니다. r=0이면 빈 선택을 한 번 출력합니다.",
+          "selected는 MAX_N칸이며 앞 r칸만 변경합니다. used는 MAX_N+1칸의 0이며 재귀 호출 뒤 모두 복구합니다.",
+          "출력은 제공된 print_sequence를 사용하고 itertools.permutations로 핵심 선택을 대체하지 않습니다."
+        ],
+        "assessmentScope": "반환값·출력·자료구조 상태와 입력 보존을 검사합니다. 알고리즘 사용 방식과 시간 복잡도는 정적으로 검사하지 않습니다."
       }
     }
   }

@@ -1,0 +1,77 @@
+# Compose에서 컨테이너와 기본 네트워크, 볼륨을 묶는 프로젝트 이름
+name: algosteady
+
+# 서버에서 상시 실행할 PostgreSQL과 Spring Boot 백엔드
+services:
+  postgres:
+    # PostgreSQL은 지정된 버전의 이미지를 사용
+    image: postgres:18.6-bookworm
+    restart: unless-stopped
+    environment:
+      # 서버의 .env에서 DB 설정을 읽고, 필수 값이 비어 있으면 Compose 실행 중단
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      # DB 데이터를 Docker 볼륨에 저장해 PostgreSQL 컨테이너를 교체해도 보존
+      - postgres_data:/var/lib/postgresql
+    # pg_isready로 PostgreSQL이 연결을 받을 준비가 됐는지 확인
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: local
+
+  backend:
+    # 이 디렉터리의 Dockerfile과 app.jar로 백엔드 이미지 빌드
+    build: .
+    image: algosteady-backend:local
+    restart: unless-stopped
+    # PostgreSQL 상태 확인을 통과한 뒤 백엔드 시작
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # 같은 Compose 네트워크에서 서비스 이름 postgres로 DB에 연결
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID is required}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET is required}
+      FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL is required}
+      # 호스트 Nginx가 전달한 요청 주소와 프로토콜을 Spring에서 사용
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      # 백엔드의 Docker CLI가 아래에서 연결한 소켓을 통해 전용 데몬에 요청
+      DOCKER_HOST: unix:///var/run/docker.sock
+      # Java 임시 파일을 호스트 Docker 데몬과 공유하는 채점 작업 폴더에 생성
+      JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=${RUNNER_WORKSPACE:?RUNNER_WORKSPACE is required}
+      LOGGING_FILE_PATH: /app/logs
+      ALGOSTEADY_INSTANCE_NAME: backend
+    ports:
+      # 호스트 Nginx가 서버의 127.0.0.1:9090으로 접속하면 컨테이너의 9090에 전달
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - type: bind
+        # 호스트의 AlgoSteady 전용 Rootless Docker 소켓을 백엔드에 연결
+        source: ${DOCKER_SOCKET:?DOCKER_SOCKET is required}
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
+      - type: bind
+        # 호스트 Docker 데몬도 채점 입력 파일을 읽을 수 있도록 양쪽 절대 경로를 일치
+        source: ${RUNNER_WORKSPACE:?RUNNER_WORKSPACE is required}
+        target: ${RUNNER_WORKSPACE:?RUNNER_WORKSPACE is required}
+        bind:
+          create_host_path: false
+      # 백엔드 파일 로그를 호스트에 남겨 컨테이너를 교체한 뒤에도 확인
+      - ./logs:/app/logs
+    logging:
+      driver: local
+
+volumes:
+  # 위의 PostgreSQL 서비스에서 사용하는 데이터 볼륨
+  postgres_data:

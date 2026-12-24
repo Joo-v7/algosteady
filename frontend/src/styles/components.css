@@ -1,0 +1,212 @@
+a.primary-button, a.secondary-button {
+    display: inline-block;
+    text-decoration: none;
+}
+
+.primary-button, .secondary-button {
+    padding: 11px 18px;
+    border-radius: var(--radius-control);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.primary-button {
+    background: var(--color-primary);
+    color: var(--color-surface);
+}
+
+.primary-button:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.secondary-button {
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-outline);
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: var(--color-tint);
+}
+
+.panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    padding: var(--panel-padding);
+}
+
+.panel h2 {
+    font-size: 18px;
+    letter-spacing: -.5px;
+}
+
+.section-label {
+    margin-bottom: 10px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--color-primary);
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.concept-tags {
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+}
+
+.concept-tags span {
+    padding: 6px 9px;
+    background: var(--color-subtle);
+    color: var(--color-text);
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.catalog-category select,
+.language-select select,
+.catalog-search input {
+    height: 44px;
+    border: 1px solid var(--color-outline);
+    border-radius: 7px;
+    background: var(--color-surface);
+    font: inherit;
+    color: var(--color-ink);
+}
+
+.catalog-select {
+    position: relative;
+    width: 160px;
+}
+
+.catalog-category select,
+.language-select select {
+    width: 100%;
+    padding: 0 38px 0 12px;
+    appearance: none;
+}
+
+.catalog-select svg {
+    position: absolute;
+    top: 13px;
+    right: 12px;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.execution-result pre {
+    max-height: 280px;
+    overflow: auto;
+    padding: 16px;
+    background: var(--color-canvas);
+    border-radius: 8px;
+}
+
+.result-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.result-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.result-status {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.result-status[data-status="passed"] {
+    color: var(--color-success);
+}
+
+.result-status[data-status="failed"] {
+    color: var(--color-danger);
+}
+
+.result-status[data-status="pending"] {
+    color: var(--color-primary);
+}
+
+.result-time {
+    margin-left: auto;
+    color: var(--color-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.practice-result > p {
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+.practice-result pre + pre {
+    margin-top: 12px;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 28px;
+}
+
+.pagination button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-text);
+    font-size: 14px;
+}
+
+.pagination button:hover:not(:disabled, [aria-current]) {
+    background: var(--color-tint);
+}
+
+.pagination button[aria-current="page"] {
+    background: var(--color-primary);
+    color: var(--color-surface);
+}
+
+@media (max-width: 760px) {
+    .panel-heading {
+        flex-wrap: wrap;
+    }
+
+    .pagination {
+        gap: 4px;
+    }
+
+    .pagination button {
+        width: 32px;
+        height: 36px;
+    }
+
+    .pagination .desktop-only {
+        display: none;
+    }
+}

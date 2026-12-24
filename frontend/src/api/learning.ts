@@ -1,4 +1,4 @@
-import { requestApi } from './exercises'
+import { requestApi } from './client.ts'
 
 export interface DailyLearning {
     learningDate: string

@@ -1,0 +1,141 @@
+.tree-diagram {
+    min-width: 0;
+    overflow-x: auto;
+    padding: 8px 0;
+}
+
+.tree-diagram svg {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+}
+
+.tree-diagram circle {
+    fill: var(--color-tint);
+    stroke: var(--color-connector);
+}
+
+.tree-diagram line {
+    stroke: var(--color-connector);
+}
+
+.tree-diagram text {
+    fill: var(--color-text);
+    text-anchor: middle;
+    font-size: 12px;
+}
+
+.tree-diagram .tree-value {
+    fill: var(--color-ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tree-diagram .tree-null {
+    font-family: monospace;
+}
+
+.tree-node[data-state="visited"] circle {
+    fill: var(--color-success-bg);
+    stroke: var(--color-success-fill);
+}
+
+.tree-node[data-state="active"] circle {
+    fill: var(--color-highlight);
+    stroke: var(--color-primary);
+    stroke-width: 3;
+}
+
+.tree-diagram .tree-order {
+    fill: var(--color-success-fill);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.set-diagram marker path {
+    fill: var(--color-connector);
+}
+
+.set-legend {
+    margin: 8px 0 0;
+    color: var(--color-text);
+    font-size: 12px;
+}
+
+.hash-table {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.hash-bucket {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    padding: 4px 8px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+}
+
+.hash-bucket[data-active="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-subtle);
+}
+
+.hash-bucket-index {
+    color: var(--color-text);
+    font-family: monospace;
+}
+
+.hash-chain {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 8px 0;
+}
+
+.heap-array,
+.parent-array {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.heap-slot,
+.parent-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 48px;
+    padding: 8px;
+    border: 1px solid var(--color-highlight);
+    border-radius: var(--radius-control);
+}
+
+.heap-slot small,
+.parent-slot small {
+    color: var(--color-text);
+}
+
+.heap-slot[data-unused="true"] {
+    color: var(--color-muted);
+    background: var(--color-canvas);
+}
+
+.heap-slot[data-active="true"],
+.parent-slot[data-active="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-tint);
+}
+
+.tree-output {
+    margin: 12px 0 0;
+    padding: 12px;
+    border-radius: var(--radius-control);
+    background: var(--color-subtle);
+    color: var(--color-text);
+    font-family: monospace;
+}

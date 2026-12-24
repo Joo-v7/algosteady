@@ -1,0 +1,103 @@
+.graph-diagram {
+    min-width: 0;
+}
+
+.graph-diagram .graph-picture svg {
+    min-width: 320px;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.graph-matrix-scroll {
+    overflow-x: auto;
+}
+
+.graph-matrix {
+    border-collapse: collapse;
+    margin: 0 auto;
+    font-size: 13px;
+}
+
+.graph-matrix th, .graph-matrix td {
+    min-width: 36px;
+    padding: 7px;
+    border: 1px solid var(--color-line);
+    text-align: center;
+}
+
+.graph-matrix td[data-edge="true"] {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    font-weight: 600;
+}
+
+.graph-matrix tr[data-active="true"] th,
+.graph-adjacency li[data-active="true"] strong {
+    background: var(--color-highlight);
+    color: var(--color-primary);
+}
+
+.graph-adjacency {
+    display: grid;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0;
+    list-style: none;
+}
+
+.graph-adjacency li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+}
+
+.graph-adjacency strong {
+    padding: 7px 12px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+}
+
+/* 방향 그래프의 간선과 현재 완화 상태 */
+.graph-picture .graph-edge > path {
+    fill: none;
+    stroke: var(--color-connector);
+    stroke-width: 1.2px;
+}
+
+.graph-picture .graph-edge[data-active="true"] > path {
+    stroke: var(--color-inspecting);
+    stroke-width: 3px;
+}
+
+/* 가중치와 최소 신장 트리 선택 상태 */
+.graph-edge text {
+    fill: var(--color-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-anchor: middle;
+    stroke: white;
+    stroke-width: 5px;
+    paint-order: stroke;
+}
+
+.graph-picture .graph-edge[data-selected="true"] line {
+    stroke: var(--color-success-fill);
+    stroke-width: 4px;
+}
+
+.graph-picture .graph-edge[data-active="true"]:not([data-selected="true"]) line {
+    stroke: var(--color-inspecting);
+    stroke-width: 4px;
+}
+
+.graph-matrix tr[data-selected="true"] td,
+.graph-matrix tr[data-selected="true"] th {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+}
+
+.graph-frontier, .graph-visited {
+    color: var(--color-text);
+    font-size: 13px;
+}

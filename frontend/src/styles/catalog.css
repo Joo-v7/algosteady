@@ -1,0 +1,212 @@
+.home-section-title {
+    display: block;
+    text-align: center;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -.04em;
+    scroll-margin-top: 32px;
+}
+
+.daily-learning h1 {
+    margin-bottom: 16px;
+}
+
+.catalog-section {
+    margin-top: 42px;
+}
+
+.catalog-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.home-message {
+    padding: 28px 0;
+    text-align: center;
+    color: var(--color-text);
+}
+
+.daily-completion {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 6px 12px;
+    border-radius: var(--radius-control);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.daily-completion[data-status="in-progress"] {
+    background: var(--color-tint);
+    color: var(--color-primary);
+}
+
+.catalog-filters {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+}
+
+.catalog-category {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--color-text);
+}
+
+.catalog-search {
+    position: relative;
+    width: clamp(210px, 23vw, 320px);
+    min-width: 0;
+}
+
+.catalog-search input {
+    width: 100%;
+    padding: 0 14px;
+}
+
+.catalog-search input::-webkit-search-cancel-button {
+    cursor: pointer;
+}
+
+.catalog-query {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 44px;
+    flex-shrink: 0;
+}
+
+.catalog-query svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+}
+
+.exercise-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap-panel);
+}
+
+.exercise-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.exercise-card-content {
+    min-width: 0;
+}
+
+.exercise-card h2,
+.exercise-card h3 {
+    margin-top: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.exercise-card h3 {
+    font-size: 21px;
+    letter-spacing: -.03em;
+}
+
+.exercise-card-description {
+    margin-top: 10px;
+    color: var(--color-text);
+    font-size: 14px;
+    line-height: 1.75;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.exercise-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 28px;
+}
+
+.featured-exercise-card {
+    border-color: var(--color-feature-border);
+    padding: clamp(22px, 3vw, 36px);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+}
+
+.featured-exercise-card .exercise-card-content {
+    flex: 1;
+    max-width: 68ch;
+}
+
+.featured-exercise-card h2 {
+    font-size: 27px;
+}
+
+.featured-exercise-card .concept-tags span {
+    background: var(--color-feature-tag);
+}
+
+.featured-exercise-card .exercise-card-actions {
+    flex-shrink: 0;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+@media (max-width: 1000px) {
+    .exercise-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .home-section-title {
+        font-size: 26px;
+    }
+
+    .exercise-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .featured-exercise-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--gap-panel);
+    }
+
+    .catalog-filters {
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px;
+    }
+
+    .catalog-category {
+        grid-column: 1 / -1;
+    }
+
+    .catalog-category,
+    .catalog-search {
+        width: 100%;
+    }
+
+    .catalog-select {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+}

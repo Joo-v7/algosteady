@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { getLearningCalendar } from '../src/learningCalendar.ts'
+import { getLearningCalendar } from '../src/presentation/learningCalendar.ts'
 
 test('평년·윤년의 모든 날짜를 중복 없이 월요일 기준으로 배치한다', () => {
     for (const [year, length, offset] of [[2026, 365, 3], [2028, 366, 5]]) {

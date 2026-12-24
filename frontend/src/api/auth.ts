@@ -1,4 +1,4 @@
-import { ApiError, requestApi } from './exercises'
+import { ApiError, requestApi } from './client.ts'
 
 export interface Member {
     id: string

@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import type { Member } from '../api/auth'
 import { withdrawMember } from '../api/auth'
-import { ApiError } from '../api/exercises'
+import { ApiError } from '../api/client'
 import { getLearningHistory } from '../api/learning'
 import type { LearningHistory } from '../api/learning'
-import { getLearningCalendar } from '../learningCalendar'
+import { getLearningCalendar } from '../presentation/learningCalendar'
 
 function MyPage() {
     const member = useOutletContext<Member>()
@@ -93,7 +93,10 @@ function MyPage() {
                     <section className="panel learning-summary">
                         <h2>학습 현황</h2>
                         <dl className="learning-stats">
-                            <div><dt>오늘의 학습</dt><dd>{history.completedToday ? '완료' : '미완료'}</dd></div>
+                            <div>
+                                <dt>오늘의 학습</dt>
+                                <dd data-completed={history.completedToday}>{history.completedToday ? '완료' : '미완료'}</dd>
+                            </div>
                             <div><dt>연속 완료</dt><dd>{history.currentStreak}<small>일</small></dd></div>
                             <div><dt>누적 완료</dt><dd>{history.totalCompletedDays}<small>일</small></dd></div>
                         </dl>

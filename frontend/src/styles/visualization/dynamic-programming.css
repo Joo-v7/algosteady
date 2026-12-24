@@ -1,0 +1,227 @@
+/* 피보나치 메모이제이션·타뷸레이션의 저장 상태 */
+.simulation[data-category="dp"] {
+    grid-template-columns: 1fr;
+}
+
+.fibonacci-diagram {
+    min-width: 0;
+}
+
+.fibonacci-diagram h3 {
+    margin: 0 0 20px;
+    font-size: 15px;
+}
+
+.fibonacci-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.fibonacci-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 72px;
+    min-height: 84px;
+    padding: 8px;
+    border: 1px dashed var(--color-outline);
+    border-radius: 5px;
+    background: var(--color-canvas);
+}
+
+.fibonacci-cell small {
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.fibonacci-cell strong {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.fibonacci-cell[data-known="true"] {
+    border-style: solid;
+    background: var(--color-subtle);
+}
+
+.fibonacci-cell[data-active="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-tint);
+}
+
+.fibonacci-cell[data-reused="true"] {
+    color: var(--color-success);
+    border-color: var(--color-success-fill);
+    background: var(--color-success-bg);
+}
+
+.fibonacci-diagram p {
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.fibonacci-stack {
+    overflow-wrap: anywhere;
+}
+
+/* 0/1 배낭의 물건·계산 표·선택 비교 */
+.knapsack-diagram {
+    min-width: 0;
+}
+
+.knapsack-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.knapsack-items > div {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.knapsack-items > div[data-active="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-tint);
+}
+
+.knapsack-scroll {
+    overflow-x: auto;
+}
+
+.knapsack-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 13px;
+}
+
+.knapsack-table caption {
+    margin-bottom: 12px;
+    text-align: left;
+    font-weight: 600;
+}
+
+.knapsack-table th, .knapsack-table td {
+    min-width: 32px;
+    padding: 10px 5px;
+    border: 1px solid var(--color-line);
+}
+
+.knapsack-table th {
+    background: var(--color-subtle);
+}
+
+.knapsack-table td[data-reference="true"] {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.knapsack-table td[data-active="true"] {
+    background: var(--color-primary);
+    color: var(--color-surface);
+    font-weight: 700;
+}
+
+.knapsack-diagram > p {
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.knapsack-comparison {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.knapsack-comparison strong {
+    margin-left: 6px;
+}
+
+/* LCS의 문자열·접두사 표·참조 위치 */
+.lcs-diagram {
+    min-width: 0;
+}
+
+.lcs-strings {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.lcs-strings > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.lcs-strings strong {
+    margin-right: 6px;
+}
+
+.lcs-strings span {
+    padding: 6px 10px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+}
+
+.lcs-strings span[data-active="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-tint);
+}
+
+.lcs-scroll {
+    overflow-x: auto;
+}
+
+.lcs-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 13px;
+}
+
+.lcs-table caption {
+    margin-bottom: 12px;
+    text-align: left;
+    font-weight: 600;
+}
+
+.lcs-table th,
+.lcs-table td {
+    min-width: 38px;
+    padding: 10px 5px;
+    border: 1px solid var(--color-line);
+}
+
+.lcs-table th {
+    background: var(--color-subtle);
+    white-space: nowrap;
+}
+
+.lcs-table td[data-reference="true"] {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.lcs-table td[data-active="true"] {
+    background: var(--color-primary);
+    color: var(--color-surface);
+    font-weight: 700;
+}
+
+.lcs-diagram > p {
+    font-size: 12px;
+    line-height: 1.7;
+}

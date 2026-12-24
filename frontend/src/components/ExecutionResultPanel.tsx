@@ -1,11 +1,11 @@
-import type { Job } from '../api/runs'
-import { getJobPresentation } from '../jobPresentation'
+import type { ExecutionResult } from '../api/runs'
+import { getJobPresentation } from '../presentation/jobPresentation'
 
 // 실습·제출 상세의 결과 상태와 실행 시간 표시
 export default function ExecutionResultPanel({ variant, job, kind, pending = false, error = '', currentCode, exampleNumber }: {
     variant: 'practice' | 'history'
-    job: Job | null
-    kind: Job['kind']
+    job: ExecutionResult | null
+    kind: ExecutionResult['kind']
     pending?: boolean
     error?: string
     currentCode?: string
@@ -25,7 +25,7 @@ export default function ExecutionResultPanel({ variant, job, kind, pending = fal
         timeTitle = resultKind === 'GRADING' ? '테스트 실행 시간 합계' : '코드 실행 시간'
         pendingMessage = resultKind === 'GRADING' ? '전체 테스트를 채점하고 있습니다.' : '선택한 예제를 실행하고 있습니다.'
     } else {
-        resultTitle = '제출 결과 '
+        resultTitle = '제출 결과'
         timeTitle = '테스트 실행 시간 합계'
         pendingMessage = '전체 테스트를 채점하고 있습니다.'
     }

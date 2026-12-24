@@ -1,0 +1,76 @@
+.simulation {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 36px;
+    padding: 28px 16px;
+    min-height: 222px;
+}
+
+.simulation[data-category="tree"],
+.simulation[data-category="heap"],
+.simulation[data-category="hash"],
+.simulation[data-category="set"],
+.simulation[data-category="search"],
+.simulation[data-category="two-pointer"],
+.simulation[data-category="sliding-window"],
+.simulation[data-category="sort"],
+.simulation[data-category="graph"] {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.operation-caption {
+    display: block;
+    font-size: 12px;
+    color: var(--color-muted);
+    margin-bottom: 9px;
+}
+
+.operation-info > code {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.operation-values {
+    display: flex;
+    gap: 24px;
+    margin: 18px 0;
+    font-size: 12px;
+    color: var(--color-muted);
+}
+
+.operation-values strong {
+    color: var(--color-ink);
+    font-size: 14px;
+    margin-left: 6px;
+}
+
+.operation-info p {
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+@media (max-width: 1000px) {
+    .simulation {
+        gap: 25px;
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .simulation {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+    }
+
+    .operation-info > code {
+        font-size: 14px;
+    }
+
+    .operation-values {
+        gap: 14px;
+    }
+}

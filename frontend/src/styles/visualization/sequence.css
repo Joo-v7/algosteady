@@ -1,0 +1,317 @@
+.stack-diagram {
+    width: 195px;
+    margin: auto;
+    position: relative;
+}
+
+.queue-diagram {
+    min-width: 0;
+}
+
+.recursion-trace {
+    min-width: 0;
+    margin: 0;
+    padding: 20px;
+    overflow-x: auto;
+    border-radius: 8px;
+    background: var(--color-subtle);
+    color: var(--color-text);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.linked-list-diagram {
+    min-width: 0;
+    overflow-x: auto;
+    padding: 12px 0;
+}
+
+.linked-list-nodes,
+.linked-node-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.linked-node {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid var(--color-connector);
+    border-radius: var(--radius-control);
+    background: var(--color-tint);
+}
+
+.linked-node strong {
+    padding: 14px;
+}
+
+.linked-node span {
+    padding: 14px 8px;
+    border-left: 1px solid var(--color-connector);
+    color: var(--color-text);
+    font-size: 12px;
+}
+
+.list-pointer {
+    flex-shrink: 0;
+    color: var(--color-text);
+    font-family: monospace;
+}
+
+.linked-head-label {
+    padding: 0 8px;
+    color: var(--color-text);
+    font-size: 12px;
+}
+
+.linked-list-diagram[data-doubly="true"] .linked-node span:first-child {
+    border-left: 0;
+    border-right: 1px solid var(--color-connector);
+}
+
+.linked-list-diagram[data-doubly="true"] .linked-node strong {
+    padding: 14px 10px;
+}
+
+.linked-sentinel {
+    background: var(--color-surface);
+    border-style: dashed;
+}
+
+.simulation[data-category="linked-list"][data-circular="true"],
+.simulation[data-category="linked-list"][data-doubly="true"] {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.queue-cells {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.queue-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 2px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-canvas);
+}
+
+.queue-cell[data-active="true"] {
+    border-color: var(--color-connector);
+    background: var(--color-tint);
+}
+
+.queue-index,
+.queue-marker {
+    color: var(--color-text);
+    font-size: 12px;
+}
+
+.queue-marker {
+    min-height: 24px;
+    text-align: center;
+}
+
+.stack-cell {
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-tint);
+    color: var(--color-text);
+    border: 1px solid var(--color-highlight);
+    border-bottom: 0;
+    position: relative;
+    font-family: monospace;
+    font-size: 17px;
+}
+
+.top-cell {
+    background: var(--color-highlight);
+}
+
+.empty-cell {
+    color: var(--color-muted);
+    background: var(--color-canvas);
+    border: 1px dashed var(--color-outline);
+    font-family: inherit;
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.cell-index {
+    position: absolute;
+    left: 10px;
+    font-size: 12px;
+    color: var(--color-muted);
+}
+
+.top-marker {
+    position: absolute;
+    right: -46px;
+    font-size: 12px;
+    color: var(--color-primary);
+}
+
+.empty-stack {
+    text-align: center;
+    padding: 20px 0;
+    color: var(--color-muted);
+    font-size: 12px;
+    border-left: 1px solid var(--color-line);
+    border-right: 1px solid var(--color-line);
+}
+
+.stack-base {
+    text-align: center;
+    border-top: 2px solid var(--color-connector);
+    padding-top: 9px;
+    font-size: 12px;
+    color: var(--color-muted);
+    font-family: monospace;
+}
+
+/* 투 포인터의 후보 범위·합 비교·반환 쌍 */
+.two-pointer-diagram {
+    min-width: 0;
+}
+
+.two-pointer-array {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0;
+}
+
+.two-pointer-slot {
+    display: grid;
+    gap: 8px;
+    min-width: 66px;
+    padding: 12px 8px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    text-align: center;
+}
+
+.two-pointer-slot small,
+.two-pointer-slot span {
+    font-size: 12px;
+}
+
+.two-pointer-slot[data-in-range="false"] {
+    opacity: 0.4;
+}
+
+.two-pointer-slot[data-active="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-tint);
+}
+
+.two-pointer-slot[data-found="true"] {
+    border-color: var(--color-success);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.two-pointer-diagram > p {
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.two-pointer-equation,
+.two-pointer-decision {
+    font-weight: 600;
+}
+
+/* 고정 길이 윈도의 범위·교체 원소·현재 합 */
+.window-diagram {
+    min-width: 0;
+}
+
+.window-array {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0;
+}
+
+.window-slot {
+    display: grid;
+    gap: 8px;
+    min-width: 66px;
+    padding: 12px 8px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    text-align: center;
+}
+
+.window-slot small,
+.window-slot span {
+    font-size: 12px;
+}
+
+.window-slot[data-window="false"] {
+    opacity: 0.4;
+}
+
+.window-slot[data-window="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-tint);
+}
+
+.window-slot[data-outgoing="true"] {
+    opacity: 1;
+    border-color: var(--color-danger);
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+
+.window-slot[data-incoming="true"] {
+    border-color: var(--color-success);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.window-diagram > p {
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.window-phase,
+.window-equation {
+    font-weight: 600;
+}
+
+.window-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.window-summary strong {
+    margin-left: 6px;
+}
+
+@media (max-width: 1000px) {
+    .stack-diagram {
+        width: 145px;
+    }
+}
+
+@media (max-width: 760px) {
+    .stack-diagram {
+        width: 130px;
+    }
+
+    .top-marker {
+        right: -38px;
+    }
+}

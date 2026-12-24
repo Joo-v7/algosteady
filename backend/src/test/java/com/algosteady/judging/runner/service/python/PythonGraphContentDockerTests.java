@@ -1,4 +1,4 @@
-package com.algosteady.judging.runner.service;
+package com.algosteady.judging.runner.service.python;
 
 import com.algosteady.judging.runner.language.LanguageSpec;
 import com.algosteady.judging.runner.model.ExecutionRequest;
@@ -6,15 +6,15 @@ import com.algosteady.judging.runner.model.ExecutionResult;
 import com.algosteady.judging.runner.model.PreparationResult;
 import com.algosteady.judging.runner.model.TestExecutionResult;
 import com.algosteady.judging.runner.model.TestInput;
+import com.algosteady.judging.runner.service.DockerExecutionFixture;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Python 탐색 범위·그래프 연결·경로·사이클 오답 검증
@@ -22,10 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * @author Joo
  * @since 2026.11
  */
-@EnabledIfSystemProperty(named = "algosteady.docker.tests", matches = "true")
-class PythonGraphContentDockerTests {
-
-    private final DockerExecutionFixture fixture = new DockerExecutionFixture();
+class PythonGraphContentDockerTests extends DockerExecutionFixture {
 
     @ParameterizedTest
     @ValueSource(strings = {"search-range", "reverse-edge", "mst-cycle", "unreachable", "matrix-range", "topological-cycle"})
@@ -75,7 +72,7 @@ class PythonGraphContentDockerTests {
                 List.of(new TestInput(scenario, input)));
 
         // when
-        ExecutionResult result = fixture.codeExecutionService.execute(request, test -> {});
+        ExecutionResult result = codeExecutionService.execute(request, test -> {});
 
         // then
         Assertions.assertEquals(PreparationResult.Status.SUCCEEDED, result.preparation().status());
@@ -109,7 +106,7 @@ class PythonGraphContentDockerTests {
                 List.of(new TestInput(scenario, input)));
 
         // when
-        ExecutionResult result = fixture.codeExecutionService.execute(request, test -> {});
+        ExecutionResult result = codeExecutionService.execute(request, test -> {});
 
         // then
         Assertions.assertEquals(PreparationResult.Status.SUCCEEDED, result.preparation().status());
@@ -118,10 +115,5 @@ class PythonGraphContentDockerTests {
         Assertions.assertEquals(0, actual.exitCode());
         Assertions.assertEquals(expected, actual.stdout());
         Assertions.assertTrue(actual.stderr().isBlank());
-    }
-
-    @AfterEach
-    void verify_cleanedUp() throws Exception {
-        fixture.assertCleanedUp();
     }
 }

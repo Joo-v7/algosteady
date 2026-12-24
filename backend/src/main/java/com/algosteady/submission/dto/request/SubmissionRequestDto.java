@@ -1,6 +1,7 @@
-package com.algosteady.training.dto.request;
+package com.algosteady.submission.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,5 +33,6 @@ public class SubmissionRequestDto {
     private String language;
     /** 전체 테스트로 채점할 코드 */
     @NotBlank(message = "code 값은 필수입니다.")
+    @Pattern(regexp = "[^\\x00\\p{Cs}]*", message = "코드에 널 문자나 잘못된 유니코드 문자가 포함되어 있습니다.")
     private String code;
 }

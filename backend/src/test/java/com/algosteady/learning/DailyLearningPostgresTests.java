@@ -8,32 +8,32 @@ import com.algosteady.judging.repository.ExecutionTestResultRepository;
 import com.algosteady.judging.runner.model.ExecutionResult;
 import com.algosteady.judging.runner.model.PreparationResult;
 import com.algosteady.judging.runner.model.TestExecutionResult;
-import com.algosteady.judging.service.ExecutionWorker;
-import com.algosteady.judging.service.JudgingService;
+import com.algosteady.support.GradingFixture;
+import com.algosteady.judging.runner.service.CodeExecutionService;
+import com.algosteady.judging.runner.service.ExecutionPool;
 import com.algosteady.learning.domain.DailyLearning;
 import com.algosteady.learning.domain.DailyLearningCompletion;
 import com.algosteady.learning.repository.DailyLearningCompletionRepository;
 import com.algosteady.learning.repository.DailyLearningRepository;
 import com.algosteady.learning.service.DailyLearningService;
 import com.algosteady.member.service.MemberService;
-import com.algosteady.training.dto.request.SubmissionRequestDto;
-import com.algosteady.training.dto.response.SubmissionResponseDto;
-import com.algosteady.training.service.SubmissionService;
+import com.algosteady.submission.dto.request.SubmissionRequestDto;
+import com.algosteady.submission.dto.response.SubmissionResponseDto;
+import com.algosteady.submission.service.SubmissionService;
+import com.algosteady.judging.service.ExecutionWorker;
+import com.algosteady.support.PostgresTest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -63,13 +63,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Joo
  * @since 2026.10
  */
-@SpringBootTest
-@Transactional
-@EnabledIfSystemProperty(named = "algosteady.postgres.tests", matches = "true")
+@PostgresTest
 class DailyLearningPostgresTests {
-
-    @MockitoBean
-    private ExecutionWorker executionWorker;
 
     @Autowired
     private WebApplicationContext context;
@@ -90,7 +85,15 @@ class DailyLearningPostgresTests {
     private ExerciseService exerciseService;
 
     @Autowired
-    private JudgingService judgingService;
+    private CodeExecutionService codeExecutionService;
+
+    @Autowired
+    private ExecutionPool pool;
+
+    private GradingFixture grading;
+
+    @Autowired
+    private ExecutionWorker worker;
 
     @Autowired
     private ExecutionJobRepository executionJobRepository;
@@ -121,7 +124,8 @@ class DailyLearningPostgresTests {
     private MockMvc mockMvc;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+        grading = new GradingFixture(pool, codeExecutionService);
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             memberId = memberService.login("test", UUID.randomUUID().toString(), "daily@example.com", "완료 검증 회원").getId();
             createdLearningDate = !dailyLearningRepository.existsById(learningDate);
@@ -140,10 +144,10 @@ class DailyLearningPostgresTests {
         LocalDate date = LocalDate.parse(expectedDate);
         dailyLearningRepository.assign(date, "recursion-factorial");
         ExecutionJob job = createGradingJob(memberId, "recursion-factorial", Instant.parse(timestamp));
-        List<TestExecutionResult> results = savePassingTests(job);
+        List<TestExecutionResult> results = passingTests(job);
 
         // when
-        judgingService.complete(job.getId(), new ExecutionResult(successfulPreparation, results));
+        grading.finish(new ExecutionResult(successfulPreparation, results));
         entityManager.flush();
         entityManager.clear();
 
@@ -157,7 +161,7 @@ class DailyLearningPostgresTests {
     }
 
     @Test
-    @DisplayName("재통과·중복 완료·이후 실패에도 최초 기록을 유지하고 다른 회원은 따로 기록합니다.")
+    @DisplayName("재통과·이후 실패에도 최초 기록을 유지하고 다른 회원은 따로 기록합니다.")
     void complete_success_oncePerMemberAndDay() {
         // given
         UUID otherMemberId = memberService.login("test", UUID.randomUUID().toString(), "other@example.com", "다른 회원").getId();
@@ -167,12 +171,11 @@ class DailyLearningPostgresTests {
         ExecutionJob other = createGradingJob(otherMemberId, "recursion-factorial", acceptedAt);
 
         // when
-        judgingService.complete(first.getId(), new ExecutionResult(successfulPreparation, savePassingTests(first)));
-        judgingService.complete(first.getId(), new ExecutionResult(successfulPreparation, List.of()));
-        judgingService.complete(repeated.getId(), new ExecutionResult(successfulPreparation, savePassingTests(repeated)));
-        judgingService.complete(other.getId(), new ExecutionResult(successfulPreparation, savePassingTests(other)));
+        grading.finish(new ExecutionResult(successfulPreparation, passingTests(first)));
+        grading.finish(new ExecutionResult(successfulPreparation, passingTests(repeated)));
+        grading.finish(new ExecutionResult(successfulPreparation, passingTests(other)));
         ExecutionJob failed = createGradingJob(memberId, "recursion-factorial", acceptedAt);
-        judgingService.complete(failed.getId(), new ExecutionResult(new PreparationResult(PreparationResult.Status.FAILED, "", "compile error", 1, null), List.of()));
+        grading.finish(new ExecutionResult(new PreparationResult(PreparationResult.Status.FAILED, "", "compile error", 1, null), List.of()));
         entityManager.flush();
         entityManager.clear();
 
@@ -191,7 +194,10 @@ class DailyLearningPostgresTests {
         PreparationResult preparation = new PreparationResult(preparationStatus, "", "failure", null, "failure");
 
         // when
-        judgingService.complete(job.getId(), new ExecutionResult(preparation, List.of()));
+        grading.finish(new ExecutionResult(preparation, List.of()));
+        ExecutionJob.Status expected = preparationStatus == PreparationResult.Status.ENVIRONMENT_ERROR
+                ? ExecutionJob.Status.FAILED : ExecutionJob.Status.COMPLETED;
+        Assertions.assertEquals(expected, executionJobRepository.findById(job.getId()).orElseThrow().getStatus());
 
         // then
         Assertions.assertTrue(dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, learningDate).isEmpty());
@@ -209,19 +215,18 @@ class DailyLearningPostgresTests {
             if (results.isEmpty()) {
                 actual = new TestExecutionResult(actual.testId(), failureStatus, actual.stdout() + "wrong", actual.stderr(), actual.exitCode(), 1L, "failure");
             }
-            judgingService.saveTest(job.getId(), actual, test.path("expected"));
             results.add(actual);
         }
 
         // when
-        judgingService.complete(job.getId(), new ExecutionResult(successfulPreparation, results));
+        grading.finish(new ExecutionResult(successfulPreparation, results));
 
         // then
         Assertions.assertTrue(dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, learningDate).isEmpty());
     }
 
     @Test
-    @DisplayName("필수 테스트가 누락되면 무관한 통과 결과로 개수를 채워도 완료하지 않습니다.")
+    @DisplayName("필수 테스트가 누락되면 완료하지 않습니다.")
     void complete_fail_withMissingRequiredTest() {
         // given
         ExecutionJob job = createGradingJob(memberId, "recursion-factorial", acceptedAt);
@@ -230,29 +235,23 @@ class DailyLearningPostgresTests {
         for (int index = 0; index < tests.size() - 1; index++) {
             JsonNode test = tests.get(index);
             TestExecutionResult actual = passingResult(test);
-            judgingService.saveTest(job.getId(), actual, test.path("expected"));
             results.add(actual);
         }
-        executionTestResultRepository.save(ExecutionTestResult.create(job.getId(), "unregistered-test", "{}", true));
 
         // when
-        judgingService.complete(job.getId(), new ExecutionResult(successfulPreparation, results));
+        grading.finish(new ExecutionResult(successfulPreparation, results));
 
         // then
         Assertions.assertTrue(dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, learningDate).isEmpty());
     }
 
     @Test
-    @DisplayName("다른 과제의 통과와 공개 예제 실행은 오늘의 학습 완료로 인정하지 않습니다.")
-    void complete_fail_withOtherExerciseOrExampleRun() {
+    @DisplayName("다른 과제의 통과는 오늘의 학습 완료로 인정하지 않습니다.")
+    void complete_fail_withOtherExercise() {
         // given
         ExecutionJob other = createGradingJob(memberId, "stack-array", acceptedAt);
-        String version = exerciseService.findDetails("recursion-factorial", "c").getVersion();
-        ExecutionJob run = executionJobRepository.save(ExecutionJob.create("recursion-factorial", version, "c", "code", "example"));
-
         // when
-        judgingService.complete(other.getId(), new ExecutionResult(successfulPreparation, savePassingTests(other)));
-        judgingService.complete(run.getId(), new ExecutionResult(successfulPreparation, List.of()));
+        grading.finish(new ExecutionResult(successfulPreparation, passingTests(other)));
 
         // then
         Assertions.assertTrue(dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, learningDate).isEmpty());
@@ -283,11 +282,13 @@ class DailyLearningPostgresTests {
 
         // when
         SubmissionResponseDto response = submissionService.register(memberId, request);
+        Assertions.assertFalse(executionJobRepository.existsById(response.getSubmissionId()));
+        grading.compilationFailure();
         entityManager.flush();
         entityManager.clear();
 
         // then
-        Instant submittedAt = executionJobRepository.findById(response.getSubmissionId()).orElseThrow().getQueuedAt();
+        Instant submittedAt = executionJobRepository.findById(response.getSubmissionId()).orElseThrow().getSubmittedAt();
         Assertions.assertEquals(response.getSubmissionId(), response.getJobId());
         Assertions.assertTrue(dailyLearningRepository.existsById(DailyLearning.learningDateAt(submittedAt)));
     }
@@ -299,7 +300,7 @@ class DailyLearningPostgresTests {
         LocalDate today = DailyLearning.learningDateAt(Instant.now());
         DailyLearning dailyLearning = dailyLearningService.assign(today);
         ExecutionJob job = createGradingJob(memberId, dailyLearning.getExerciseId(), Instant.now());
-        judgingService.complete(job.getId(), new ExecutionResult(successfulPreparation, savePassingTests(job)));
+        grading.finish(new ExecutionResult(successfulPreparation, passingTests(job)));
         DefaultOAuth2User principal = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("OIDC_USER")), Map.of("member_id", memberId.toString()), "member_id");
 
         // when / then
@@ -319,21 +320,22 @@ class DailyLearningPostgresTests {
     void complete_fail_rollsBackTogether() {
         // given
         ExecutionJob job = createGradingJob(memberId, "recursion-factorial", acceptedAt);
-        List<TestExecutionResult> results = savePassingTests(job);
+        List<TestExecutionResult> results = passingTests(job);
         try {
             // when
             new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-                judgingService.complete(job.getId(), new ExecutionResult(successfulPreparation, results));
+                grading.finish(new ExecutionResult(successfulPreparation, results));
                 status.setRollbackOnly();
             });
 
             // then
-            Assertions.assertEquals(ExecutionJob.Status.QUEUED, executionJobRepository.findById(job.getId()).orElseThrow().getStatus());
+            Assertions.assertFalse(executionJobRepository.existsById(job.getId()));
+            Assertions.assertTrue(executionTestResultRepository.findAllByJobId(job.getId()).isEmpty());
             Assertions.assertTrue(dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, learningDate).isEmpty());
         } finally {
             new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-                jdbcTemplate.update("DELETE FROM daily_learning_completion WHERE job_id = ?", job.getId());
-                jdbcTemplate.update("DELETE FROM execution_test_result WHERE job_id = ?", job.getId());
+                jdbcTemplate.update("DELETE FROM daily_learning_completion WHERE submission_id = ?", job.getId());
+                jdbcTemplate.update("DELETE FROM submission_test_result WHERE submission_id = ?", job.getId());
                 executionJobRepository.deleteById(job.getId());
                 entityManager.flush();
                 jdbcTemplate.update("DELETE FROM member_account WHERE id = ?", memberId);
@@ -349,12 +351,13 @@ class DailyLearningPostgresTests {
      * @param ownerId 제출한 회원 ID
      * @param exerciseId 채점할 실습 ID
      * @param receivedAt 제출 접수 시각
-     * @return 저장된 채점 작업
+     * @return 메모리 대기열에 등록된 작업
      */
     private ExecutionJob createGradingJob(UUID ownerId, String exerciseId, Instant receivedAt) {
         String version = exerciseService.findDetails(exerciseId, "c").getVersion();
-        UUID jobId = judgingService.registerGrading(ownerId, exerciseId, version, "c", "code", receivedAt);
-        return executionJobRepository.findById(jobId).orElseThrow();
+        ExecutionJob job = ExecutionJob.createGrading(ownerId, exerciseId, version, "c", "code", receivedAt);
+        worker.enqueue(job);
+        return job;
     }
 
     /**
@@ -371,11 +374,10 @@ class DailyLearningPostgresTests {
      * @param job 테스트 결과를 저장할 채점 작업
      * @return 저장한 테스트 실행 결과 목록
      */
-    private List<TestExecutionResult> savePassingTests(ExecutionJob job) {
+    private List<TestExecutionResult> passingTests(ExecutionJob job) {
         List<TestExecutionResult> results = new ArrayList<>();
         for (JsonNode test : testsFor(job)) {
             TestExecutionResult actual = passingResult(test);
-            judgingService.saveTest(job.getId(), actual, test.path("expected"));
             results.add(actual);
         }
         return results;

@@ -33,7 +33,7 @@ public class JobResponseDto {
     private String language;
     /** 사용자가 작성한 코드 */
     private String code;
-    /** 실행할 공개 예제 ID, 전체 채점은 null */
+    /** 기존 응답 형식의 예제 ID로 채점 시 항상 null */
     private String exampleId;
     /** 작업 종류 */
     private String kind;
@@ -47,9 +47,9 @@ public class JobResponseDto {
     private Instant completedAt;
     /** 컴파일·실행 준비 결과, 준비 결과 저장 전은 null */
     private JsonNode preparation;
-    /** 결과가 저장된 테스트 목록 */
+    /** 현재까지 처리한 테스트 결과 목록 */
     private List<TestResultResponseDto> tests;
-    /** 전체 채점의 기준별 판정 목록, 공개 예제 실행은 빈 목록 */
+    /** 전체 채점의 기준별 판정 목록 */
     private List<CriterionResultResponseDto> criteria;
     /** 시스템 장애 등 작업 실패 사유 */
     private String message;

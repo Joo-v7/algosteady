@@ -37,7 +37,7 @@ class RunnerPropertiesTests {
 
         // when
         new ApplicationContextRunner()
-                .withUserConfiguration(ProcessExecutor.class, DockerContainerManager.class, CodeExecutionService.class)
+                .withUserConfiguration(com.algosteady.judging.runner.service.ExecutionPool.class, ProcessExecutor.class, DockerContainerManager.class, CodeExecutionService.class)
                 .withPropertyValues(values)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
@@ -46,6 +46,9 @@ class RunnerPropertiesTests {
                     assertEquals(Duration.ofSeconds(30), settings.preparationTimeout());
                     assertEquals(Duration.ofSeconds(2), settings.testTimeout());
                     assertEquals(1048576, settings.outputLimitBytes());
+                    assertEquals(2, settings.workerCount());
+                    assertEquals(20, settings.queueCapacity());
+                    assertEquals(Duration.ofSeconds(5), settings.executionWaitTimeout());
                     assertNotNull(context.getBean(CodeExecutionService.class));
                 });
     }

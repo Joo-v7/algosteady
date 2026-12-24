@@ -3,28 +3,24 @@ package com.algosteady.learning;
 import com.algosteady.judging.domain.ExecutionJob;
 import com.algosteady.exercise.service.ExerciseService;
 import com.algosteady.judging.repository.ExecutionJobRepository;
-import com.algosteady.judging.service.ExecutionWorker;
 import com.algosteady.learning.repository.DailyLearningCompletionRepository;
 import com.algosteady.learning.repository.DailyLearningRepository;
 import com.algosteady.member.service.MemberService;
+import com.algosteady.support.PostgresTest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
@@ -46,13 +42,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Joo
  * @since 2026.11
  */
-@SpringBootTest
-@Transactional
-@EnabledIfSystemProperty(named = "algosteady.postgres.tests", matches = "true")
+@PostgresTest
 class LearningHistoryPostgresTests {
-
-    @MockitoBean
-    private ExecutionWorker executionWorker;
 
     @Autowired
     private WebApplicationContext context;
@@ -188,6 +179,7 @@ class LearningHistoryPostgresTests {
         dailyLearningRepository.assign(date, "recursion-factorial");
         Instant acceptedAt = now.plusSeconds(offsetSeconds);
         ExecutionJob job = ExecutionJob.createGrading(memberId, "recursion-factorial", factorialVersion, "c", "code", acceptedAt);
+        job.complete("{}", false);
         executionJobRepository.save(job);
 
         entityManager.flush();
@@ -208,17 +200,17 @@ class LearningHistoryPostgresTests {
     }
 
     @Test
-    @DisplayName("다른 과제·다른 회원의 제출과 예제 실행은 본인의 진행 상태를 만들지 않습니다.")
+    @DisplayName("다른 과제·다른 회원의 제출은 본인의 진행 상태를 만들지 않습니다.")
     void findToday_success_excludesUnrelatedAttempts() throws Exception {
         // given
         dailyLearningRepository.assign(LocalDate.of(2028, 1, 3), "recursion-factorial");
         ExecutionJob otherMemberJob = ExecutionJob.createGrading(otherMemberId, "recursion-factorial", factorialVersion, "c", "code", now);
         ExecutionJob otherExerciseJob = ExecutionJob.createGrading(memberId, "recursion-power", powerVersion, "c", "code", now);
         for (ExecutionJob job : List.of(otherMemberJob, otherExerciseJob)) {
+            job.complete("{}", false);
             executionJobRepository.save(job);
 
         }
-        executionJobRepository.save(ExecutionJob.create("recursion-factorial", factorialVersion, "c", "code", "example"));
         entityManager.flush();
         DefaultOAuth2User user = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")), Map.of("member_id", memberId.toString()), "member_id");
 

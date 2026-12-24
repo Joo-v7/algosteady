@@ -8,15 +8,6 @@ import com.algosteady.exercise.dto.response.ExerciseSummaryResponseDto;
 import com.algosteady.exercise.dto.response.ReferenceResponseDto;
 import com.algosteady.exercise.repository.ExerciseCategoryRepository;
 import com.algosteady.exercise.repository.ExerciseContentRepository;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -30,6 +21,17 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * 콘텐츠 검증·버전 등록 및 조회
@@ -54,7 +56,6 @@ public class ExerciseService implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments arguments) throws Exception {
-        // 패키징된 과제 메타데이터 파일 조회
         Resource[] resources = new PathMatchingResourcePatternResolver().getResources("classpath*:content/*/exercise.json");
 
         if (resources.length == 0) {
@@ -69,129 +70,145 @@ public class ExerciseService implements ApplicationRunner {
             if (order == null || !order.isInt() || order.asInt() < 1) {
                 throw new IllegalStateException("실습 표시 순서는 1 이상의 정수여야 합니다: " + exercise.path("id").asString());
             }
-            int displayOrder = order.asInt();
 
-            // 필수 메타데이터와 학습 내용 검증
-            for (String field : new String[]{"id", "version", "title", "description", "category"}) {
-                if (!exercise.path(field).isString() || exercise.path(field).asString().isBlank()) {
-                    throw new IllegalStateException("필수 콘텐츠 항목이 없습니다: " + field);
-                }
-            }
+            validateExercise(exercise);
 
-            if (!exercise.path("learning").isObject() || !exercise.path("contract").isObject()
-                    || !exercise.path("criteria").isArray() || exercise.path("criteria").isEmpty()
-                    || !exercise.path("languages").isObject() || exercise.path("languages").isEmpty()) {
-                throw new IllegalStateException("학습 내용, 규격, 기준과 언어를 확인해 주세요.");
-            }
-
-            exerciseLearningValidator.validate(exercise);
-
+            // 언어별 학습 내용과 테스트까지 검증한 뒤 한 버전으로 등록
             ObjectNode sources = jsonMapper.createObjectNode();
-
-            for (Map.Entry<String, JsonNode> language : exercise.path("languages").properties()) {
-                if (!Set.of("c", "python").contains(language.getKey())) {
-                    throw new IllegalStateException("지원하지 않는 콘텐츠 언어입니다: " + language.getKey());
-                }
-
-                String standard = language.getKey().equals("c") ? "c17" : "python3.14";
-                if (!standard.equals(language.getValue().path("standard").asString(""))) {
-                    throw new IllegalStateException("콘텐츠 언어 표준을 확인해 주세요: " + language.getKey());
-                }
-
-                // 언어별 설명·규격·채점 기준을 적용한 뒤 테스트 연결 검증
-                JsonNode languageContent = resolveLanguageContent(exercise, language.getKey());
-                exerciseLearningValidator.validate(languageContent);
-                Set<String> criterionIds = new HashSet<>();
-                for (JsonNode criterion : languageContent.path("criteria")) {
-                    String criterionId = criterion.path("id").asString("");
-                    if (criterionId.isBlank() || criterionIds.contains(criterionId)) {
-                        throw new IllegalStateException("채점 기준 ID가 없거나 중복됩니다.");
-                    }
-                    criterionIds.add(criterionId);
-                }
-
-                ObjectNode source = sources.putObject(language.getKey());
-
-                // 언어별 시작·기준·호출 코드와 테스트 파일 연결
-                for (String file : new String[]{"starter", "reference", "harness", "tests"}) {
-                    String filename = language.getValue().path(file).asString("");
-
-                    if (filename.isBlank() || filename.startsWith("/") || filename.contains("..")) {
-                        throw new IllegalStateException("콘텐츠 파일 경로를 확인해 주세요: " + file);
-                    }
-
-                    String text = resource.createRelative(filename).getContentAsString(StandardCharsets.UTF_8);
-
-                    if (text.isBlank()) {
-                        throw new IllegalStateException("콘텐츠 파일이 비어 있습니다: " + filename);
-                    }
-
-                    if (file.equals("tests")) {
-                        source.set(file, jsonMapper.readTree(text));
-                    } else {
-                        source.put(file, text);
-                    }
-                }
-
-                if (language.getKey().equals("c") && !source.path("harness").asString().contains("#include \"submission.c\"")) {
-                    throw new IllegalStateException("호출 코드의 submission.c 연결을 확인해 주세요.");
-                }
-
-                if (language.getKey().equals("python") && !source.path("harness").asString().contains("/input/submission.py")) {
-                    throw new IllegalStateException("호출 코드의 submission.py 연결을 확인해 주세요.");
-                }
-
-                JsonNode tests = source.path("tests");
-
-                if (!tests.isArray() || tests.isEmpty()) {
-                    throw new IllegalStateException("테스트 목록이 없습니다.");
-                }
-
-                // 테스트 ID·채점 기준 연결·기대값 검증
-                Set<String> testIds = new HashSet<>();
-                Set<String> testedCriteria = new HashSet<>();
-                boolean hasPublicExample = false;
-
-                for (JsonNode test : tests) {
-                    if (test.path("id").asString("").isBlank() || testIds.contains(test.path("id").asString())
-                            || !criterionIds.contains(test.path("criterionId").asString(""))
-                            || !test.path("public").isBoolean() || !test.path("input").isString()
-                            || !test.path("description").isString() || !test.path("expected").path("stdout").isString()
-                            || !test.path("expected").path("exitCode").isInt()
-                            || !test.path("expected").path("stderrRequired").isBoolean()) {
-                        throw new IllegalStateException("테스트 ID, 기준 연결, 입력과 기대값을 확인해 주세요.");
-                    }
-                    testIds.add(test.path("id").asString());
-                    testedCriteria.add(test.path("criterionId").asString());
-                    hasPublicExample |= test.path("public").asBoolean();
-                }
-
-                if (!testedCriteria.equals(criterionIds)) {
-                    throw new IllegalStateException("테스트가 연결되지 않은 채점 기준이 있습니다.");
-                }
-
-                if (!hasPublicExample) {
-                    throw new IllegalStateException("공개 예시가 없습니다.");
-                }
+            for (Map.Entry<String, JsonNode> entry : exercise.path("languages").properties()) {
+                String language = entry.getKey();
+                ObjectNode source = loadSource(resource, exercise, language, entry.getValue());
+                sources.set(language, source);
             }
 
-            // 검증된 원본을 버전별 스냅샷으로 구성
-            ObjectNode snapshot = jsonMapper.createObjectNode();
-            snapshot.set("exercise", exercise);
-            snapshot.set("sources", sources);
-            String exerciseId = exercise.path("id").asString();
-            String contentVersion = exercise.path("version").asString();
-            Optional<ExerciseContent> existing = exerciseContentRepository.findByExerciseIdAndContentVersion(exerciseId, contentVersion);
+            registerSnapshot(exercise, sources, order.asInt());
+        }
+    }
 
-            // 동일 버전의 원본 변경 거부, 새 버전만 등록
-            if (existing.isPresent()) {
-                if (!jsonMapper.readTree(existing.get().getSnapshot()).equals(snapshot)) {
-                    throw new IllegalStateException("등록된 콘텐츠와 다릅니다. 콘텐츠 버전을 올려 주세요: " + exerciseId + " " + contentVersion);
-                }
-                existing.get().updateDisplayOrder(displayOrder);
+    private void validateExercise(JsonNode exercise) {
+        for (String field : new String[]{"id", "version", "title", "description", "category"}) {
+            if (!exercise.path(field).isString() || exercise.path(field).asString().isBlank()) {
+                throw new IllegalStateException("필수 콘텐츠 항목이 없습니다: " + field);
+            }
+        }
+
+        if (!exercise.path("learning").isObject() || !exercise.path("contract").isObject()
+                || !exercise.path("criteria").isArray() || exercise.path("criteria").isEmpty()
+                || !exercise.path("languages").isObject() || exercise.path("languages").isEmpty()) {
+            throw new IllegalStateException("학습 내용, 규격, 기준과 언어를 확인해 주세요.");
+        }
+
+        exerciseLearningValidator.validate(exercise);
+    }
+
+    private ObjectNode loadSource(Resource resource, JsonNode exercise, String language, JsonNode settings) throws IOException {
+        if (!Set.of("c", "python").contains(language)) {
+            throw new IllegalStateException("지원하지 않는 콘텐츠 언어입니다: " + language);
+        }
+
+        String standard = language.equals("c") ? "c17" : "python3.14";
+        if (!standard.equals(settings.path("standard").asString(""))) {
+            throw new IllegalStateException("콘텐츠 언어 표준을 확인해 주세요: " + language);
+        }
+
+        JsonNode languageContent = resolveLanguageContent(exercise, language);
+        exerciseLearningValidator.validate(languageContent);
+
+        Set<String> criterionIds = new HashSet<>();
+        for (JsonNode criterion : languageContent.path("criteria")) {
+            String criterionId = criterion.path("id").asString("");
+            if (criterionId.isBlank() || criterionIds.contains(criterionId)) {
+                throw new IllegalStateException("채점 기준 ID가 없거나 중복됩니다.");
+            }
+            criterionIds.add(criterionId);
+        }
+
+        ObjectNode source = jsonMapper.createObjectNode();
+        for (String file : new String[]{"starter", "reference", "harness", "tests"}) {
+            String filename = settings.path(file).asString("");
+
+            if (filename.isBlank() || filename.startsWith("/") || filename.contains("..")) {
+                throw new IllegalStateException("콘텐츠 파일 경로를 확인해 주세요: " + file);
+            }
+
+            String text = resource.createRelative(filename).getContentAsString(StandardCharsets.UTF_8);
+
+            if (text.isBlank()) {
+                throw new IllegalStateException("콘텐츠 파일이 비어 있습니다: " + filename);
+            }
+
+            if (file.equals("tests")) {
+                source.set(file, jsonMapper.readTree(text));
             } else {
-                exerciseContentRepository.save(ExerciseContent.create(exerciseId, contentVersion, jsonMapper.writeValueAsString(snapshot), displayOrder));
+                source.put(file, text);
             }
+        }
+
+        if (language.equals("c") && !source.path("harness").asString().contains("#include \"submission.c\"")) {
+            throw new IllegalStateException("호출 코드의 submission.c 연결을 확인해 주세요.");
+        }
+
+        if (language.equals("python") && !source.path("harness").asString().contains("/input/submission.py")) {
+            throw new IllegalStateException("호출 코드의 submission.py 연결을 확인해 주세요.");
+        }
+
+        validateTests(source.path("tests"), criterionIds);
+        return source;
+    }
+
+    private void validateTests(JsonNode tests, Set<String> criterionIds) {
+        if (!tests.isArray() || tests.isEmpty()) {
+            throw new IllegalStateException("테스트 목록이 없습니다.");
+        }
+
+        Set<String> testIds = new HashSet<>();
+        Set<String> testedCriteria = new HashSet<>();
+        boolean hasPublicExample = false;
+
+        for (JsonNode test : tests) {
+            String testId = test.path("id").asString("");
+            String criterionId = test.path("criterionId").asString("");
+            JsonNode expected = test.path("expected");
+
+            if (testId.isBlank() || testIds.contains(testId) || !criterionIds.contains(criterionId)
+                    || !test.path("public").isBoolean() || !test.path("input").isString() || !test.path("description").isString()
+                    || !expected.path("stdout").isString() || !expected.path("exitCode").isInt() || !expected.path("stderrRequired").isBoolean()) {
+                throw new IllegalStateException("테스트 ID, 기준 연결, 입력과 기대값을 확인해 주세요.");
+            }
+
+            testIds.add(testId);
+            testedCriteria.add(criterionId);
+            if (test.path("public").asBoolean()) {
+                hasPublicExample = true;
+            }
+        }
+
+        if (!testedCriteria.equals(criterionIds)) {
+            throw new IllegalStateException("테스트가 연결되지 않은 채점 기준이 있습니다.");
+        }
+
+        if (!hasPublicExample) {
+            throw new IllegalStateException("공개 예시가 없습니다.");
+        }
+    }
+
+    private void registerSnapshot(ObjectNode exercise, ObjectNode sources, int displayOrder) {
+        ObjectNode snapshot = jsonMapper.createObjectNode();
+        snapshot.set("exercise", exercise);
+        snapshot.set("sources", sources);
+
+        String exerciseId = exercise.path("id").asString();
+        String contentVersion = exercise.path("version").asString();
+        Optional<ExerciseContent> existing = exerciseContentRepository.findByExerciseIdAndContentVersion(exerciseId, contentVersion);
+
+        // 같은 버전에서는 표시 순서만 변경 가능
+        if (existing.isPresent()) {
+            if (!jsonMapper.readTree(existing.get().getSnapshot()).equals(snapshot)) {
+                throw new IllegalStateException("등록된 콘텐츠와 다릅니다. 콘텐츠 버전을 올려 주세요: " + exerciseId + " " + contentVersion);
+            }
+            existing.get().updateDisplayOrder(displayOrder);
+        } else {
+            exerciseContentRepository.save(ExerciseContent.create(exerciseId, contentVersion, jsonMapper.writeValueAsString(snapshot), displayOrder));
         }
     }
 
@@ -203,10 +220,14 @@ public class ExerciseService implements ApplicationRunner {
         List<ExerciseCategoryResponseDto> response = new ArrayList<>();
 
         for (ExerciseCategory category : exerciseCategoryRepository.findAllByOrderByDisplayOrderAscIdAsc()) {
+            List<String> categories = category.getContentCategories().stream()
+                    .sorted()
+                    .toList();
+
             response.add(ExerciseCategoryResponseDto.builder()
                     .id(category.getId())
                     .label(category.getLabel())
-                    .categories(category.getContentCategories().stream().sorted().toList())
+                    .categories(categories)
                     .build());
         }
 
@@ -218,7 +239,6 @@ public class ExerciseService implements ApplicationRunner {
      * @return 분류와 분류 내 실습 순서로 정렬한 최신 콘텐츠 목록
      */
     public List<ExerciseSummaryResponseDto> findAll() {
-        // 과제별 최신 등록 콘텐츠만 목록에 포함
         List<ExerciseSummaryResponseDto> response = new ArrayList<>();
         Set<String> exerciseIds = new HashSet<>();
         Map<String, Integer> categoryOrders = new HashMap<>();
@@ -230,10 +250,12 @@ public class ExerciseService implements ApplicationRunner {
             }
         }
 
+        // 등록 순서의 역순으로 읽어 각 과제의 최신 버전만 표시
         for (ExerciseContent content : exerciseContentRepository.findAllByOrderByIdDesc()) {
-            if (!exerciseIds.add(content.getExerciseId())) {
+            if (exerciseIds.contains(content.getExerciseId())) {
                 continue;
             }
+            exerciseIds.add(content.getExerciseId());
 
             JsonNode exercise = jsonMapper.readTree(content.getSnapshot()).path("exercise");
             displayOrders.put(content.getExerciseId(), content.getDisplayOrder());
@@ -328,24 +350,24 @@ public class ExerciseService implements ApplicationRunner {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지원하지 않는 언어입니다.");
         }
 
-        // 버전 미지정 시 최신 콘텐츠, 지정 시 해당 버전 조회
+        // 학습 화면은 최신 버전, 채점과 기록 조회는 제출 당시 버전 사용
         Optional<ExerciseContent> selectedContent;
         if (contentVersion == null) {
             selectedContent = exerciseContentRepository.findFirstByExerciseIdOrderByIdDesc(exerciseId);
         } else {
             selectedContent = exerciseContentRepository.findByExerciseIdAndContentVersion(exerciseId, contentVersion);
         }
+
         ExerciseContent content = selectedContent.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "실습 또는 콘텐츠 버전을 찾을 수 없습니다."));
-        JsonNode snapshot = jsonMapper.readTree(content.getSnapshot());
+        ObjectNode snapshot = (ObjectNode) jsonMapper.readTree(content.getSnapshot());
 
         if (!snapshot.path("sources").has(language)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이 실습에서 지원하지 않는 언어입니다.");
         }
 
-        // 저장된 원본은 유지하고 선택 언어의 화면·채점 규격만 적용
-        ObjectNode selectedSnapshot = ((ObjectNode) snapshot).deepCopy();
-        selectedSnapshot.set("exercise", resolveLanguageContent(snapshot.path("exercise"), language));
-        return selectedSnapshot;
+        // 요청마다 새로 읽은 객체에 선택 언어의 설명과 채점 기준을 적용
+        snapshot.set("exercise", resolveLanguageContent(snapshot.path("exercise"), language));
+        return snapshot;
     }
 
     /**
@@ -357,24 +379,32 @@ public class ExerciseService implements ApplicationRunner {
     private JsonNode resolveLanguageContent(JsonNode exercise, String language) {
         ObjectNode selected = ((ObjectNode) exercise).deepCopy();
         JsonNode overrides = exercise.path("languages").path(language);
+
+        // 설명과 구현 규격은 언어별로 지정한 항목만 덮어씀
         for (String field : new String[]{"learning", "contract"}) {
-            if (overrides.has(field)) {
-                if (!overrides.path(field).isObject()) {
-                    throw new IllegalStateException("언어별 설명과 규격은 객체여야 합니다: " + field);
-                }
-                ObjectNode merged = ((ObjectNode) exercise.path(field)).deepCopy();
-                for (Map.Entry<String, JsonNode> entry : overrides.path(field).properties()) {
-                    merged.set(entry.getKey(), entry.getValue());
-                }
-                selected.set(field, merged);
+            if (!overrides.has(field)) {
+                continue;
+            }
+
+            JsonNode override = overrides.path(field);
+            if (!override.isObject()) {
+                throw new IllegalStateException("언어별 설명과 규격은 객체여야 합니다: " + field);
+            }
+
+            ObjectNode merged = (ObjectNode) selected.path(field);
+            for (Map.Entry<String, JsonNode> entry : override.properties()) {
+                merged.set(entry.getKey(), entry.getValue());
             }
         }
+
+        // 테스트와 연결되는 채점 기준은 목록 전체를 교체
         if (overrides.has("criteria")) {
             if (!overrides.path("criteria").isArray() || overrides.path("criteria").isEmpty()) {
                 throw new IllegalStateException("언어별 채점 기준이 비어 있거나 목록이 아닙니다.");
             }
             selected.set("criteria", overrides.path("criteria"));
         }
+
         return selected;
     }
 

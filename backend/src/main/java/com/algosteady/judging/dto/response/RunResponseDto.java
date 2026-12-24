@@ -4,11 +4,10 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.util.UUID;
+import tools.jackson.databind.JsonNode;
 
 /**
- * 공개 예시 실행 작업 ID
+ * 저장하지 않는 공개 예제의 실행 결과
  *
  * @author Joo
  * @since 2026.10
@@ -18,6 +17,8 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class RunResponseDto {
 
-    /** 실행·채점 작업 ID */
-    private UUID jobId;
+    /** 컴파일 또는 문법 검사 결과 */
+    private JsonNode preparation;
+    /** 선택한 공개 예제의 실행 결과와 통과 여부 */
+    private TestResultResponseDto test;
 }

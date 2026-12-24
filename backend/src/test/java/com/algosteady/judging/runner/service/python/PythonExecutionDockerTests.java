@@ -1,4 +1,4 @@
-package com.algosteady.judging.runner.service;
+package com.algosteady.judging.runner.service.python;
 
 import com.algosteady.judging.runner.language.LanguageSpec;
 import com.algosteady.judging.runner.model.ExecutionRequest;
@@ -6,12 +6,12 @@ import com.algosteady.judging.runner.model.ExecutionResult;
 import com.algosteady.judging.runner.model.PreparationResult;
 import com.algosteady.judging.runner.model.TestExecutionResult;
 import com.algosteady.judging.runner.model.TestInput;
-import java.util.List;
-import org.junit.jupiter.api.AfterEach;
+import com.algosteady.judging.runner.service.DockerExecutionFixture;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+
+import java.util.List;
 
 /**
  * Python 문법 검사·실행 제한과 테스트별 프로세스 격리 검증
@@ -19,10 +19,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * @author Joo
  * @since 2026.11
  */
-@EnabledIfSystemProperty(named = "algosteady.docker.tests", matches = "true")
-class PythonExecutionDockerTests {
+class PythonExecutionDockerTests extends DockerExecutionFixture {
 
-    private final DockerExecutionFixture fixture = new DockerExecutionFixture();
     private final String harness = "import runpy\nrunpy.run_path('/input/submission.py', run_name='__main__')\n";
 
     @Test
@@ -32,7 +30,7 @@ class PythonExecutionDockerTests {
         ExecutionRequest request = new ExecutionRequest(LanguageSpec.PYTHON, "def broken(:\n", harness, List.of(new TestInput("syntax", "")));
 
         // when
-        ExecutionResult result = fixture.codeExecutionService.execute(request, test -> {});
+        ExecutionResult result = codeExecutionService.execute(request, test -> {});
 
         // then
         Assertions.assertEquals(PreparationResult.Status.FAILED, result.preparation().status());
@@ -58,7 +56,7 @@ class PythonExecutionDockerTests {
                 List.of(new TestInput("exception", "error"), new TestInput("timeout", "loop"), new TestInput("next", "ok")));
 
         // when
-        ExecutionResult result = fixture.codeExecutionService.execute(request, test -> {});
+        ExecutionResult result = codeExecutionService.execute(request, test -> {});
 
         // then
         Assertions.assertEquals(PreparationResult.Status.SUCCEEDED, result.preparation().status());
@@ -68,10 +66,5 @@ class PythonExecutionDockerTests {
         Assertions.assertEquals(TestExecutionResult.Status.COMPLETED, result.tests().getLast().status());
         Assertions.assertEquals("정상\n", result.tests().getLast().stdout());
         Assertions.assertEquals(0, result.tests().getLast().exitCode());
-    }
-
-    @AfterEach
-    void verify_cleanedUp() throws Exception {
-        fixture.assertCleanedUp();
     }
 }

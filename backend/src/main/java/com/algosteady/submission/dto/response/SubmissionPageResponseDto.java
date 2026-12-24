@@ -1,4 +1,4 @@
-package com.algosteady.training.dto.response;
+package com.algosteady.submission.dto.response;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;

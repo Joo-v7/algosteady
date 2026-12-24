@@ -8,54 +8,46 @@ import com.algosteady.judging.repository.ExecutionTestResultRepository;
 import com.algosteady.judging.runner.model.ExecutionResult;
 import com.algosteady.judging.runner.model.PreparationResult;
 import com.algosteady.judging.runner.model.TestExecutionResult;
-import com.algosteady.judging.service.ExecutionWorker;
-import com.algosteady.judging.service.JudgingService;
-import com.algosteady.training.dto.request.SubmissionRequestDto;
-import com.algosteady.training.dto.response.SubmissionResponseDto;
-import com.algosteady.training.service.SubmissionService;
-import jakarta.persistence.EntityManager;
+import com.algosteady.judging.runner.service.CodeExecutionService;
+import com.algosteady.support.GradingFixture;
+import com.algosteady.judging.runner.service.ExecutionPool;
 import com.algosteady.member.service.MemberService;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import com.algosteady.submission.dto.request.SubmissionRequestDto;
+import com.algosteady.support.PostgresTest;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
 import org.springframework.core.io.Resource;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-import java.time.Instant;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -66,16 +58,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Joo
  * @since 2026.10
  */
-@SpringBootTest
-@Transactional
-@EnabledIfSystemProperty(named = "algosteady.postgres.tests", matches = "true")
+@PostgresTest
 class JudgingApiPostgresTests {
-
-    @MockitoBean
-    private ExecutionWorker executionWorker;
 
     @Autowired
     private WebApplicationContext context;
+
+    @Autowired
+    private CodeExecutionService codeExecutionService;
 
     @Autowired
     private ExecutionJobRepository executionJobRepository;
@@ -84,7 +74,9 @@ class JudgingApiPostgresTests {
     private ExecutionTestResultRepository executionTestResultRepository;
 
     @Autowired
-    private JudgingService judgingService;
+    private ExecutionPool pool;
+
+    private GradingFixture grading;
 
     @Autowired
     private EntityManager entityManager;
@@ -93,13 +85,7 @@ class JudgingApiPostgresTests {
     private JsonMapper jsonMapper;
 
     @Autowired
-    private SubmissionService submissionService;
-
-    @Autowired
     private ExerciseService exerciseService;
-
-    @Autowired
-    private PlatformTransactionManager transactionManager;
 
     @Autowired
     private MemberService memberService;
@@ -110,7 +96,8 @@ class JudgingApiPostgresTests {
     private String stackContentVersion;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+        grading = new GradingFixture(pool, codeExecutionService);
         memberId = memberService.login("test", UUID.randomUUID().toString(), "test@example.com", "기록 검증 회원").getId();
         DefaultOAuth2User principal = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("OIDC_USER")), Map.of("member_id", memberId.toString()), "member_id");
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
@@ -145,9 +132,9 @@ class JudgingApiPostgresTests {
     }
 
     @ParameterizedTest
-    @MethodSource("com.algosteady.support.ExerciseContentSource#languageContents")
-    @DisplayName("JSON 실행 요청을 저장하고 DB에서 결과와 원본을 재조회합니다.")
-    void register_success_andReloadResults(Resource contentResource, String language) throws Exception {
+    @MethodSource("com.algosteady.support.ExerciseContentSource#apiContents")
+    @DisplayName("공개 예제를 실행하고 컴파일 실패 결과만 반환하며 DB에 남기지 않습니다.")
+    void run_success_withoutPersistence(Resource contentResource, String language) throws Exception {
         // given
         JsonNode metadata = jsonMapper.readTree(contentResource.getContentAsString(StandardCharsets.UTF_8));
         String exerciseId = metadata.path("id").asString();
@@ -163,35 +150,32 @@ class JudgingApiPostgresTests {
                 .exampleId(exampleId)
                 .build();
 
+        long jobsBefore = executionJobRepository.count();
+        long resultsBefore = executionTestResultRepository.count();
+        TestExecutionResult testResult = new TestExecutionResult(exampleId, TestExecutionResult.Status.NOT_EXECUTED, "", "", null, null, "컴파일 실패");
+        Mockito.when(codeExecutionService.executeExample(Mockito.any())).thenReturn(new ExecutionResult(
+                new PreparationResult(PreparationResult.Status.FAILED, "", "compiler error", 1, "컴파일 실패"), List.of(testResult)));
+
         // when
-        ResultActions registration = mockMvc.perform(post("/api/runs")
+        ResultActions response = mockMvc.perform(post("/api/runs")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(jsonMapper.writeValueAsString(request)));
 
         // then
-        registration.andExpect(status().isAccepted());
-        UUID jobId = UUID.fromString(jsonMapper.readTree(registration.andReturn().getResponse().getContentAsString()).path("jobId").asString());
-        entityManager.flush();
-        entityManager.clear();
-        Assertions.assertEquals(code, executionJobRepository.findById(jobId).orElseThrow().getCode());
-
-        // given
-        TestExecutionResult testResult = new TestExecutionResult(exampleId, TestExecutionResult.Status.NOT_EXECUTED, "", "", null, null, "컴파일 실패");
-        judgingService.saveTest(jobId, testResult, detail.path("publicExamples").get(0).path("expected"));
-        judgingService.complete(jobId, new ExecutionResult(new PreparationResult(PreparationResult.Status.FAILED, "", "compiler error", 1, "컴파일 실패"), List.of(testResult)));
-        entityManager.flush();
-        entityManager.clear();
-
-        // when
-        ResultActions details = mockMvc.perform(get("/api/jobs/" + jobId));
-
-        // then
-        details.andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(code))
-                .andExpect(jsonPath("$.status").value("COMPLETED"))
+        response.andExpect(status().isOk())
+                .andExpect(jsonPath("$.jobId").doesNotExist())
+                .andExpect(jsonPath("$.code").doesNotExist())
                 .andExpect(jsonPath("$.preparation.stderr").value("compiler error"))
-                .andExpect(jsonPath("$.tests[0].passed").value(false));
-        Assertions.assertEquals(1, executionTestResultRepository.findAllByJobId(jobId).size());
+                .andExpect(jsonPath("$.test.testId").value(exampleId))
+                .andExpect(jsonPath("$.test.passed").value(false));
+        Mockito.verify(codeExecutionService).executeExample(Mockito.argThat(execution ->
+                execution.code().equals(code) && execution.language().getId().equals(language)
+                        && execution.tests().size() == 1 && execution.tests().getFirst().id().equals(exampleId)
+                        && execution.tests().getFirst().input().equals(detail.path("publicExamples").get(0).path("input").asString())));
+        entityManager.flush();
+        entityManager.clear();
+        Assertions.assertEquals(jobsBefore, executionJobRepository.count());
+        Assertions.assertEquals(resultsBefore, executionTestResultRepository.count());
     }
 
     @Test
@@ -219,6 +203,7 @@ class JudgingApiPostgresTests {
         UUID jobId = UUID.fromString(ids.path("jobId").asString());
         entityManager.flush();
         entityManager.clear();
+        grading.compilationFailure();
         Assertions.assertEquals("python", executionJobRepository.findById(submissionId).orElseThrow().getLanguage());
         Assertions.assertEquals("python", executionJobRepository.findById(jobId).orElseThrow().getLanguage());
         mockMvc.perform(get("/api/submissions/" + submissionId))
@@ -263,29 +248,8 @@ class JudgingApiPostgresTests {
         invalidJobId.andExpect(status().isBadRequest());
     }
 
-    @Test
-    @DisplayName("재시작 복구는 실행 중인 작업만 실패로 바꾸고 대기 작업을 보존합니다.")
-    void recover_success_onlyRunningJobs() {
-        // given
-        ExecutionJob running = ExecutionJob.createGrading(memberId, "stack-array", stackContentVersion, "c", "code", Instant.now());
-        running.markRunning();
-        executionJobRepository.save(running);
-        ExecutionJob queued = executionJobRepository.save(ExecutionJob.createGrading(memberId, "stack-array", stackContentVersion, "c", "code", Instant.now()));
-        entityManager.flush();
-        entityManager.clear();
-
-        // when
-        judgingService.recoverInterrupted();
-        entityManager.flush();
-        entityManager.clear();
-
-        // then
-        Assertions.assertEquals(ExecutionJob.Status.FAILED, executionJobRepository.findById(running.getId()).orElseThrow().getStatus());
-        Assertions.assertEquals(ExecutionJob.Status.QUEUED, executionJobRepository.findById(queued.getId()).orElseThrow().getStatus());
-    }
-
     @ParameterizedTest
-    @MethodSource("com.algosteady.support.ExerciseContentSource#languageContents")
+    @MethodSource("com.algosteady.support.ExerciseContentSource#apiContents")
     @DisplayName("매번 새 제출과 전체 채점 작업을 저장하고 기준별 결과를 재조회합니다.")
     void submit_success_withOriginalAndFullGrading(Resource contentResource, String language) throws Exception {
         // given
@@ -310,11 +274,9 @@ class JudgingApiPostgresTests {
         UUID jobId = UUID.fromString(ids.path("jobId").asString());
         entityManager.flush();
         entityManager.clear();
-        ExecutionJob original = executionJobRepository.findById(submissionId).orElseThrow();
-        Assertions.assertEquals("original code", original.getCode());
         Assertions.assertEquals(submissionId, jobId);
-        Assertions.assertEquals(jobId, original.getId());
-        Assertions.assertEquals(ExecutionJob.Kind.GRADING, executionJobRepository.findById(jobId).orElseThrow().getKind());
+        Assertions.assertFalse(executionJobRepository.existsById(jobId));
+        Assertions.assertTrue(executionTestResultRepository.findAllByJobId(jobId).isEmpty());
 
         // when
         ResultActions queuedJob = mockMvc.perform(get("/api/jobs/" + jobId));
@@ -324,7 +286,8 @@ class JudgingApiPostgresTests {
         JsonNode snapshot = exerciseService.findSnapshot(exerciseId, contentVersion, language);
         Assertions.assertEquals(snapshot.path("exercise").path("criteria").size(), queuedResponse.path("criteria").size());
         Assertions.assertTrue(queuedResponse.path("tests").isEmpty());
-        Assertions.assertNull(executionJobRepository.findById(jobId).orElseThrow().getExampleId());
+        Assertions.assertEquals("QUEUED", queuedResponse.path("status").asString());
+        Assertions.assertEquals("original code", queuedResponse.path("code").asString());
 
         // given
         ArrayList<TestExecutionResult> actualResults = new ArrayList<>();
@@ -332,10 +295,9 @@ class JudgingApiPostgresTests {
             JsonNode expected = test.path("expected");
             TestExecutionResult actual = new TestExecutionResult(test.path("id").asString(), TestExecutionResult.Status.COMPLETED,
                     expected.path("stdout").asString(), expected.path("stderrRequired").asBoolean() ? "오류" : "", expected.path("exitCode").asInt(), 1000L, null);
-            judgingService.saveTest(jobId, actual, expected);
             actualResults.add(actual);
         }
-        judgingService.complete(jobId, new ExecutionResult(new PreparationResult(PreparationResult.Status.SUCCEEDED, "", "", 0, null), actualResults));
+        grading.finish(new ExecutionResult(new PreparationResult(PreparationResult.Status.SUCCEEDED, "", "", 0, null), actualResults));
         entityManager.flush();
         entityManager.clear();
 
@@ -353,6 +315,7 @@ class JudgingApiPostgresTests {
         ResultActions secondRegistration = mockMvc.perform(post("/api/submissions").contentType(MediaType.APPLICATION_JSON).content(body));
 
         // then
+        grading.compilationFailure();
         JsonNode second = jsonMapper.readTree(secondRegistration.andReturn().getResponse().getContentAsString());
         Assertions.assertNotEquals(submissionId.toString(), second.path("submissionId").asString());
         Assertions.assertNotEquals(jobId.toString(), second.path("jobId").asString());
@@ -360,29 +323,37 @@ class JudgingApiPostgresTests {
     }
 
     @Test
-    @DisplayName("제출 트랜잭션이 실패하면 원본과 채점 작업이 롤백됩니다.")
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void submit_fail_rollsBackSubmissionAndJobTogether() {
-        // given
-        AtomicReference<UUID> submissionId = new AtomicReference<>();
-        AtomicReference<UUID> jobId = new AtomicReference<>();
+    @DisplayName("큐가 가득 차면 제출을 거부하고 기록을 남기지 않습니다.")
+    void submit_fail_whenQueueFull() throws Exception {
+        long before = executionJobRepository.count();
+        Mockito.doThrow(new java.util.concurrent.RejectedExecutionException()).when(pool).submitGrading(Mockito.any());
         SubmissionRequestDto request = SubmissionRequestDto.builder()
-                .exerciseId("stack-array")
-                .contentVersion(stackContentVersion)
-                .language("c")
-                .code("original")
-                .build();
+                .exerciseId("stack-array").contentVersion(stackContentVersion).language("c").code("original").build();
 
-        // when / then
-        Assertions.assertThrows(IllegalStateException.class, () -> new TransactionTemplate(transactionManager).execute(status -> {
-            SubmissionResponseDto response = submissionService.register(memberId, request);
-            submissionId.set(response.getSubmissionId());
-            jobId.set(response.getJobId());
-            entityManager.flush();
-            throw new IllegalStateException("검증용 롤백");
-        }));
-        Assertions.assertEquals(submissionId.get(), jobId.get());
-        Assertions.assertFalse(executionJobRepository.existsById(jobId.get()));
+        mockMvc.perform(post("/api/submissions").contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(request)))
+                .andExpect(status().isServiceUnavailable());
+        Assertions.assertEquals(before, executionJobRepository.count());
+    }
+
+    @Test
+    @DisplayName("코드에 실제 널 문자가 있으면 실행과 제출 모두 접수 전에 거절합니다.")
+    void rejectsNullCharacterInSource() throws Exception {
+        // given
+        String code = "a\0b";
+        String example = jsonMapper.writeValueAsString(Map.of("exerciseId", "stack-array", "contentVersion", stackContentVersion,
+                "language", "c", "code", code, "exampleId", "public-example"));
+        String source = jsonMapper.writeValueAsString(Map.of("exerciseId", "stack-array", "contentVersion", stackContentVersion,
+                "language", "c", "code", code));
+
+        // when
+        ResultActions run = mockMvc.perform(post("/api/runs").contentType(MediaType.APPLICATION_JSON).content(example));
+        ResultActions submission = mockMvc.perform(post("/api/submissions").contentType(MediaType.APPLICATION_JSON).content(source));
+
+        // then
+        String message = "코드에 널 문자나 잘못된 유니코드 문자가 포함되어 있습니다.";
+        run.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(message));
+        submission.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(message));
     }
 
     @Test

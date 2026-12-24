@@ -27,7 +27,11 @@ public record CriterionProgress(Set<String> testIds, int passedTests) {
                 requiredTestIds.add(test.path("id").asString());
             }
         }
-        int passed = (int) requiredTestIds.stream().filter(passedTestIds::contains).count();
+
+        int passed = (int) requiredTestIds.stream()
+                .filter(passedTestIds::contains)
+                .count();
+
         return new CriterionProgress(Set.copyOf(requiredTestIds), passed);
     }
 
@@ -36,6 +40,6 @@ public record CriterionProgress(Set<String> testIds, int passedTests) {
      * @return 전체 테스트를 통과했으면 true
      */
     public boolean isPassed() {
-        return passedTests == testIds.size();
+        return !testIds.isEmpty() && passedTests == testIds.size();
     }
 }

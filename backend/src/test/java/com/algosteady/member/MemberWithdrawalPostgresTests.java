@@ -6,30 +6,25 @@ import com.algosteady.judging.domain.ExecutionTestResult;
 import com.algosteady.judging.repository.ExecutionJobRepository;
 import com.algosteady.judging.repository.ExecutionTestResultRepository;
 import com.algosteady.judging.runner.model.ExecutionResult;
-import com.algosteady.judging.runner.model.PreparationResult;
-import com.algosteady.judging.runner.model.TestExecutionResult;
-import com.algosteady.judging.service.ExecutionWorker;
-import com.algosteady.judging.service.JudgingService;
+import com.algosteady.judging.service.GradingStore;
 import com.algosteady.learning.repository.DailyLearningCompletionRepository;
 import com.algosteady.learning.repository.DailyLearningRepository;
 import com.algosteady.member.repository.MemberRepository;
 import com.algosteady.member.domain.Member;
 import com.algosteady.member.service.MemberService;
-import com.algosteady.training.dto.request.SubmissionRequestDto;
+import com.algosteady.submission.dto.request.SubmissionRequestDto;
+import com.algosteady.support.PostgresTest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,13 +61,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Joo
  * @since 2026.11
  */
-@SpringBootTest
-@Transactional
-@EnabledIfSystemProperty(named = "algosteady.postgres.tests", matches = "true")
+@PostgresTest
 class MemberWithdrawalPostgresTests {
-
-    @MockitoBean
-    private ExecutionWorker executionWorker;
 
     @Autowired
     private WebApplicationContext context;
@@ -99,7 +89,7 @@ class MemberWithdrawalPostgresTests {
     private DailyLearningCompletionRepository dailyLearningCompletionRepository;
 
     @Autowired
-    private JudgingService judgingService;
+    private GradingStore gradingStore;
 
     @Autowired
     private SessionRegistry sessionRegistry;
@@ -132,21 +122,21 @@ class MemberWithdrawalPostgresTests {
     }
 
     @Test
-    @DisplayName("탈퇴는 본인 제출·채점·학습 기록을 삭제하고 다른 회원·공통 배정·공개 실행을 유지합니다.")
+    @DisplayName("탈퇴는 본인 제출·채점·학습 기록을 삭제하고 다른 회원·공통 배정을 유지합니다.")
     void withdraw_success_deletesOnlyOwnedData() throws Exception {
         // given
         ExecutionJob completed = saveGrading(memberId, ExecutionJob.Status.COMPLETED);
-        ExecutionJob queued = saveGrading(memberId, ExecutionJob.Status.QUEUED);
-        ExecutionJob running = saveGrading(memberId, ExecutionJob.Status.RUNNING);
+        ExecutionJob failed = saveGrading(memberId, ExecutionJob.Status.FAILED);
         ExecutionJob otherJob = saveGrading(otherMemberId, ExecutionJob.Status.COMPLETED);
         dailyLearningRepository.assign(date, "recursion-factorial");
         dailyLearningCompletionRepository.complete(memberId, date, completed.getId(), Instant.now());
         dailyLearningCompletionRepository.complete(otherMemberId, date, otherJob.getId(), Instant.now());
-        ExecutionJob publicRun = executionJobRepository.save(ExecutionJob.create("recursion-factorial", factorialVersion, "c", "code", "example"));
         MockHttpSession currentSession = new MockHttpSession();
         MockHttpSession otherSession = new MockHttpSession();
         sessionRegistry.registerNewSession(currentSession.getId(), user);
-        sessionRegistry.registerNewSession(otherSession.getId(), user);
+        DefaultOAuth2User previousProfile = new DefaultOAuth2User(user.getAuthorities(),
+                Map.of("member_id", memberId.toString(), "name", "변경 전 이름"), "member_id");
+        sessionRegistry.registerNewSession(otherSession.getId(), previousProfile);
         entityManager.flush();
         entityManager.clear();
 
@@ -158,7 +148,7 @@ class MemberWithdrawalPostgresTests {
 
         // then
         Assertions.assertFalse(memberRepository.existsById(memberId));
-        for (ExecutionJob job : List.of(completed, queued, running)) {
+        for (ExecutionJob job : List.of(completed, failed)) {
             Assertions.assertFalse(executionJobRepository.existsById(job.getId()));
             Assertions.assertTrue(executionTestResultRepository.findAllByJobId(job.getId()).isEmpty());
         }
@@ -167,7 +157,6 @@ class MemberWithdrawalPostgresTests {
         Assertions.assertTrue(executionJobRepository.existsById(otherJob.getId()));
         Assertions.assertFalse(executionTestResultRepository.findAllByJobId(otherJob.getId()).isEmpty());
         Assertions.assertTrue(dailyLearningCompletionRepository.findByMemberIdAndLearningDate(otherMemberId, date).isPresent());
-        Assertions.assertTrue(executionJobRepository.existsById(publicRun.getId()));
         Assertions.assertTrue(dailyLearningRepository.existsById(date));
         Assertions.assertTrue(currentSession.isInvalid());
         Assertions.assertTrue(sessionRegistry.getSessionInformation(otherSession.getId()).isExpired());
@@ -180,16 +169,14 @@ class MemberWithdrawalPostgresTests {
     @DisplayName("탈퇴 후 도착한 채점 콜백은 기록을 다시 만들지 않습니다.")
     void withdraw_success_ignoresLateCallbacks() {
         // given
-        ExecutionJob job = saveGrading(memberId, ExecutionJob.Status.RUNNING);
+        ExecutionJob job = ExecutionJob.createGrading(memberId, "recursion-factorial", factorialVersion, "c", "code", Instant.now());
         entityManager.flush();
         memberService.withdraw(memberId);
         entityManager.clear();
-        TestExecutionResult test = new TestExecutionResult("test", TestExecutionResult.Status.COMPLETED, "OK", "", 0, 1L, null);
+        job.markFailed("late failure");
 
         // when
-        judgingService.saveTest(job.getId(), test, jsonMapper.readTree("{\"stdout\":\"OK\",\"exitCode\":0,\"stderrRequired\":false}"));
-        judgingService.complete(job.getId(), new ExecutionResult(new PreparationResult(PreparationResult.Status.SUCCEEDED, "", "", 0, null), List.of(test)));
-        judgingService.fail(job.getId(), "late failure");
+        gradingStore.save(job, List.of(ExecutionTestResult.create(job.getId(), "test", "{}", false)), null);
         entityManager.flush();
         entityManager.clear();
 
@@ -250,7 +237,7 @@ class MemberWithdrawalPostgresTests {
     void withdraw_success_serializesResultStorageAndRollsBackAtomically() throws Exception {
         // given
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
-        ExecutionJob job = transaction.execute(status -> saveGrading(memberId, ExecutionJob.Status.RUNNING));
+        ExecutionJob job = transaction.execute(status -> saveGrading(memberId, ExecutionJob.Status.COMPLETED));
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch locked = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
@@ -265,7 +252,9 @@ class MemberWithdrawalPostgresTests {
             Assertions.assertFalse(executionTestResultRepository.findAllByJobId(job.getId()).isEmpty());
 
             Future<?> writer = executor.submit(() -> transaction.executeWithoutResult(status -> {
-                memberRepository.findByIdForUpdate(memberId).orElseThrow();
+                ExecutionJob pending = ExecutionJob.createGrading(memberId, "recursion-factorial", factorialVersion, "c", "code", Instant.now());
+                pending.complete("{}", false);
+                gradingStore.save(pending, List.of(ExecutionTestResult.create(pending.getId(), "test", "{}", false)), null);
                 locked.countDown();
                 try {
                     if (!release.await(5, TimeUnit.SECONDS)) {
@@ -275,8 +264,6 @@ class MemberWithdrawalPostgresTests {
                     Thread.currentThread().interrupt();
                     throw new IllegalStateException(exception);
                 }
-                TestExecutionResult result = new TestExecutionResult("concurrent", TestExecutionResult.Status.COMPLETED, "OK", "", 0, 1L, null);
-                judgingService.saveTest(job.getId(), result, jsonMapper.readTree("{\"stdout\":\"OK\",\"exitCode\":0,\"stderrRequired\":false}"));
             }));
             Assertions.assertTrue(locked.await(5, TimeUnit.SECONDS));
 
@@ -311,8 +298,8 @@ class MemberWithdrawalPostgresTests {
      */
     private ExecutionJob saveGrading(UUID owner, ExecutionJob.Status status) {
         ExecutionJob job = ExecutionJob.createGrading(owner, "recursion-factorial", factorialVersion, "c", "code", Instant.now());
-        if (status == ExecutionJob.Status.RUNNING) {
-            job.markRunning();
+        if (status == ExecutionJob.Status.FAILED) {
+            job.markFailed("test");
         } else if (status == ExecutionJob.Status.COMPLETED) {
             job.complete("{}", false);
         }

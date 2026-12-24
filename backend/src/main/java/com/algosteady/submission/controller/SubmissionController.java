@@ -1,10 +1,10 @@
-package com.algosteady.training.controller;
+package com.algosteady.submission.controller;
 
-import com.algosteady.training.dto.request.SubmissionRequestDto;
-import com.algosteady.training.dto.response.SubmissionDetailsResponseDto;
-import com.algosteady.training.dto.response.SubmissionPageResponseDto;
-import com.algosteady.training.dto.response.SubmissionResponseDto;
-import com.algosteady.training.service.SubmissionService;
+import com.algosteady.submission.dto.request.SubmissionRequestDto;
+import com.algosteady.submission.dto.response.SubmissionDetailsResponseDto;
+import com.algosteady.submission.dto.response.SubmissionPageResponseDto;
+import com.algosteady.submission.dto.response.SubmissionResponseDto;
+import com.algosteady.submission.service.SubmissionService;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,9 +34,9 @@ public class SubmissionController {
     private final SubmissionService submissionService;
 
     /**
-     * 제출을 저장하고 채점 작업 ID 반환
+     * 제출을 공용 대기열에 접수하고 채점 작업 ID 반환
      * @param principal 인증된 OAuth 회원
-     * @param request 채점할 코드와 기준 코드 열람 정보
+     * @param request 실습 ID, 콘텐츠 버전, 언어 및 채점할 코드
      * @return 등록된 제출 ID와 채점 작업 ID
      */
     @PostMapping
@@ -55,7 +55,7 @@ public class SubmissionController {
      * @return 제출 목록과 페이지 정보
      */
     @GetMapping
-    public SubmissionPageResponseDto findAll(@AuthenticationPrincipal OAuth2User principal, @RequestParam String exerciseId, @RequestParam String language, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    public SubmissionPageResponseDto findAll(@AuthenticationPrincipal OAuth2User principal, @RequestParam String exerciseId, @RequestParam String language, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         return submissionService.findAll(UUID.fromString(principal.getName()), exerciseId, language, page, size);
     }
 

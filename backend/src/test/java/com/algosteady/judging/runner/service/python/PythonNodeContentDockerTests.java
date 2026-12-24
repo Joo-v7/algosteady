@@ -1,18 +1,18 @@
-package com.algosteady.judging.runner.service;
+package com.algosteady.judging.runner.service.python;
 
 import com.algosteady.judging.runner.language.LanguageSpec;
 import com.algosteady.judging.runner.model.ExecutionRequest;
 import com.algosteady.judging.runner.model.ExecutionResult;
 import com.algosteady.judging.runner.model.PreparationResult;
 import com.algosteady.judging.runner.model.TestInput;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import org.junit.jupiter.api.AfterEach;
+import com.algosteady.judging.runner.service.DockerExecutionFixture;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 /**
  * Python 노드 콘텐츠의 고리·참조 동일성 검사 검증
@@ -20,10 +20,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * @author Joo
  * @since 2026.11
  */
-@EnabledIfSystemProperty(named = "algosteady.docker.tests", matches = "true")
-class PythonNodeContentDockerTests {
-
-    private final DockerExecutionFixture fixture = new DockerExecutionFixture();
+class PythonNodeContentDockerTests extends DockerExecutionFixture {
 
     @Test
     @DisplayName("원형 리스트의 자기 연결이 빠진 구현을 거부합니다.")
@@ -37,7 +34,7 @@ class PythonNodeContentDockerTests {
                 List.of(new TestInput("broken-link", "INIT 0\nINSERT_FIRST 0 7\nSTATE 0\n")));
 
         // when
-        ExecutionResult result = fixture.codeExecutionService.execute(request, test -> {});
+        ExecutionResult result = codeExecutionService.execute(request, test -> {});
 
         // then
         Assertions.assertEquals(PreparationResult.Status.SUCCEEDED, result.preparation().status());
@@ -57,16 +54,11 @@ class PythonNodeContentDockerTests {
                 List.of(new TestInput("copied-node", "NEW 0 7\nSEARCH 0 7\n")));
 
         // when
-        ExecutionResult result = fixture.codeExecutionService.execute(request, test -> {});
+        ExecutionResult result = codeExecutionService.execute(request, test -> {});
 
         // then
         Assertions.assertEquals(PreparationResult.Status.SUCCEEDED, result.preparation().status());
         Assertions.assertNotEquals(0, result.tests().getFirst().exitCode());
         Assertions.assertTrue(result.tests().getFirst().stderr().contains("조회 반환 참조 또는 원본 보존 오류"));
-    }
-
-    @AfterEach
-    void verify_cleanedUp() throws Exception {
-        fixture.assertCleanedUp();
     }
 }

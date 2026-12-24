@@ -36,7 +36,7 @@ public class DailyLearningCompletion {
     @Column(nullable = false)
     private LocalDate learningDate;
 
-    @Column(nullable = false)
+    @Column(name = "submission_id", nullable = false)
     private UUID jobId;
 
     @Column(nullable = false)

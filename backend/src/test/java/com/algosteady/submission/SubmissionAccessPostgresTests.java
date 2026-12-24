@@ -1,27 +1,30 @@
-package com.algosteady.training;
+package com.algosteady.submission;
 
 import com.algosteady.exercise.dto.response.ExerciseDetailsResponseDto;
 import com.algosteady.exercise.service.ExerciseService;
 import com.algosteady.judging.repository.ExecutionJobRepository;
-import com.algosteady.judging.service.ExecutionWorker;
+import com.algosteady.judging.runner.model.ExecutionResult;
+import com.algosteady.judging.runner.model.PreparationResult;
+import com.algosteady.judging.runner.model.TestExecutionResult;
+import com.algosteady.judging.runner.service.CodeExecutionService;
+import com.algosteady.support.GradingFixture;
+import com.algosteady.judging.runner.service.ExecutionPool;
 import com.algosteady.member.service.MemberService;
-import com.algosteady.training.dto.request.SubmissionRequestDto;
+import com.algosteady.submission.dto.request.SubmissionRequestDto;
+import com.algosteady.support.PostgresTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.OAuth2LoginRequestPostProcessor;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -29,6 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.TimeoutException;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
@@ -44,16 +48,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Joo
  * @since 2026.10
  */
-@SpringBootTest
-@Transactional
-@EnabledIfSystemProperty(named = "algosteady.postgres.tests", matches = "true")
+@PostgresTest
 class SubmissionAccessPostgresTests {
-
-    @MockitoBean
-    private ExecutionWorker executionWorker;
 
     @Autowired
     private WebApplicationContext context;
+
+    @Autowired
+    private CodeExecutionService codeExecutionService;
+
+    @Autowired
+    private ExecutionPool pool;
+
+    private GradingFixture grading;
 
     @Autowired
     private MemberService memberService;
@@ -77,7 +84,8 @@ class SubmissionAccessPostgresTests {
     private String submissionBody;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+        grading = new GradingFixture(pool, codeExecutionService);
         memberId = memberService.login("test", UUID.randomUUID().toString(), "owner@example.com", "제출 회원").getId();
         otherMemberId = memberService.login("test", UUID.randomUUID().toString(), "other@example.com", "다른 회원").getId();
         exercise = exerciseService.findDetails("stack-array", "c");
@@ -103,16 +111,19 @@ class SubmissionAccessPostgresTests {
                 "code", "public example code",
                 "exampleId", exercise.getPublicExamples().get(0).path("id").asString()));
 
-        // when
-        JsonNode response = jsonMapper.readTree(mockMvc.perform(post("/api/runs").with(csrf()).contentType("application/json").content(body))
-                .andExpect(status().isAccepted())
-                .andReturn().getResponse().getContentAsString());
+        String exampleId = exercise.getPublicExamples().get(0).path("id").asString();
+        TestExecutionResult actual = new TestExecutionResult(exampleId, TestExecutionResult.Status.COMPLETED, "wrong", "", 0, 1L, null);
+        Mockito.when(codeExecutionService.executeExample(Mockito.any())).thenReturn(new ExecutionResult(
+                new PreparationResult(PreparationResult.Status.SUCCEEDED, "", "", 0, null), List.of(actual)));
+        long before = executionJobRepository.count();
 
-        // then
-        mockMvc.perform(get("/api/jobs/" + response.path("jobId").asString()))
+        // when / then
+        mockMvc.perform(post("/api/runs").with(csrf()).contentType("application/json").content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.kind").value("RUN"))
-                .andExpect(jsonPath("$.code").value("public example code"));
+                .andExpect(jsonPath("$.test.actual.stdout").value("wrong"))
+                .andExpect(jsonPath("$.test.passed").value(false))
+                .andExpect(jsonPath("$.jobId").doesNotExist());
+        Assertions.assertEquals(before, executionJobRepository.count());
     }
 
     @Test
@@ -144,6 +155,13 @@ class SubmissionAccessPostgresTests {
                 .andReturn().getResponse().getContentAsString());
         UUID submissionId = UUID.fromString(response.path("submissionId").asString());
         UUID jobId = UUID.fromString(response.path("jobId").asString());
+        Assertions.assertFalse(executionJobRepository.existsById(jobId));
+        mockMvc.perform(get("/api/jobs/" + jobId).with(loginAs(memberId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("QUEUED"));
+        mockMvc.perform(get("/api/jobs/" + jobId).with(loginAs(otherMemberId)))
+                .andExpect(status().isNotFound());
+        grading.compilationFailure();
         entityManager.flush();
         entityManager.clear();
 
@@ -178,33 +196,58 @@ class SubmissionAccessPostgresTests {
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString());
         UUID jobId = UUID.fromString(response.path("jobId").asString());
+        grading.compilationFailure();
         entityManager.flush();
 
         // when / then
-        Assertions.assertThrows(PersistenceException.class, () -> entityManager.createNativeQuery("UPDATE execution_job SET member_id = NULL WHERE id = :id")
+        Assertions.assertThrows(PersistenceException.class, () -> entityManager.createNativeQuery("UPDATE submission SET member_id = NULL WHERE id = :id")
                 .setParameter("id", jobId)
                 .executeUpdate());
     }
 
     @Test
-    @DisplayName("본인의 예제 실행도 제출 목록·상세에는 포함하지 않습니다.")
-    void findSubmission_fail_withRunJob() throws Exception {
-        // given
+    @DisplayName("실행 대기 시간이 지나면 작업을 저장하지 않고 503을 반환합니다.")
+    void run_fail_whenBusy() throws Exception {
         String body = jsonMapper.writeValueAsString(Map.of(
                 "exerciseId", exercise.getId(), "contentVersion", exercise.getVersion(), "language", "c",
                 "code", "example code", "exampleId", exercise.getPublicExamples().get(0).path("id").asString()));
-        JsonNode response = jsonMapper.readTree(mockMvc.perform(post("/api/runs").with(loginAs(memberId)).with(csrf()).contentType("application/json").content(body))
-                .andExpect(status().isAccepted())
-                .andReturn().getResponse().getContentAsString());
+        long before = executionJobRepository.count();
+        Mockito.when(codeExecutionService.executeExample(Mockito.any())).thenThrow(new TimeoutException());
 
-        // when / then
+        mockMvc.perform(post("/api/runs").with(loginAs(memberId)).with(csrf()).contentType("application/json").content(body))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").exists());
+        Assertions.assertEquals(before, executionJobRepository.count());
+    }
+
+    @Test
+    @DisplayName("실행 환경 장애는 사용자 오답과 구분하고 내부 진단 정보를 노출하지 않습니다.")
+    void run_fail_whenEnvironmentUnavailable() throws Exception {
+        String body = jsonMapper.writeValueAsString(Map.of(
+                "exerciseId", exercise.getId(), "contentVersion", exercise.getVersion(), "language", "c",
+                "code", "example code", "exampleId", exercise.getPublicExamples().get(0).path("id").asString()));
+        TestExecutionResult test = new TestExecutionResult("example", TestExecutionResult.Status.NOT_EXECUTED, "", "", null, null, null);
+        Mockito.when(codeExecutionService.executeExample(Mockito.any())).thenReturn(new ExecutionResult(
+                new PreparationResult(PreparationResult.Status.ENVIRONMENT_ERROR, "", "internal error", null, null), List.of(test)));
+
+        mockMvc.perform(post("/api/runs").with(csrf()).contentType("application/json").content(body))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("실행 환경을 사용할 수 없습니다."))
+                .andExpect(jsonPath("$.preparation").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("사라진 메모리 작업은 이력이나 진행 조회로 노출하지 않습니다.")
+    void findSubmission_fail_withUnknownId() throws Exception {
+        UUID id = UUID.randomUUID();
         mockMvc.perform(get("/api/submissions").with(loginAs(memberId)).param("exerciseId", exercise.getId()).param("language", "c"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
-        mockMvc.perform(get("/api/submissions/" + response.path("jobId").asString()).with(loginAs(memberId)))
+        mockMvc.perform(get("/api/submissions/" + id).with(loginAs(memberId)))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/jobs/" + response.path("jobId").asString()).with(loginAs(memberId)))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/jobs/" + id).with(loginAs(memberId)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/jobs/" + id)).andExpect(status().isUnauthorized());
     }
 
     /**

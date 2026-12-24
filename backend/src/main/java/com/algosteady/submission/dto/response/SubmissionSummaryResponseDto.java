@@ -1,7 +1,7 @@
-package com.algosteady.training.dto.response;
+package com.algosteady.submission.dto.response;
 
 import com.algosteady.judging.domain.ExecutionJob;
-import com.algosteady.judging.dto.response.JobResponseDto;
+import com.algosteady.judging.dto.response.JobSummaryResponseDto;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * 제출 원본 및 채점 상세 결과
+ * 제출 메타데이터 및 작업 요약
  *
  * @author Joo
  * @since 2026.10
@@ -19,7 +19,7 @@ import java.util.UUID;
 @Getter
 @Builder
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class SubmissionDetailsResponseDto {
+public class SubmissionSummaryResponseDto {
 
     /** 제출 ID */
     private UUID submissionId;
@@ -29,27 +29,24 @@ public class SubmissionDetailsResponseDto {
     private String contentVersion;
     /** 구현 언어 코드 */
     private String language;
-    /** 사용자가 작성한 코드 */
-    private String code;
     /** 서버의 제출 접수 시각 */
     private Instant submittedAt;
-    /** 제출에 연결된 채점 작업 상세 */
-    private JobResponseDto job;
+    /** 제출에 연결된 채점 작업 요약 */
+    private JobSummaryResponseDto job;
 
     /**
-     * 제출 원본과 채점 결과의 상세 응답 구성
+     * 제출 메타데이터와 작업 요약의 응답 변환
      * @param submission 저장된 제출 원본
-     * @param job 제출에 연결된 작업 상세
-     * @return 제출 원본과 채점 상세 응답
+     * @param job 제출에 연결된 작업 요약
+     * @return 제출 메타데이터와 작업 요약 응답
      */
-    public static SubmissionDetailsResponseDto from(ExecutionJob submission, JobResponseDto job) {
-        return SubmissionDetailsResponseDto.builder()
+    public static SubmissionSummaryResponseDto from(ExecutionJob submission, JobSummaryResponseDto job) {
+        return SubmissionSummaryResponseDto.builder()
                 .submissionId(submission.getId())
                 .exerciseId(submission.getExerciseId())
                 .contentVersion(submission.getContentVersion())
                 .language(submission.getLanguage())
-                .code(submission.getCode())
-                .submittedAt(submission.getQueuedAt())
+                .submittedAt(submission.getSubmittedAt())
                 .job(job)
                 .build();
     }

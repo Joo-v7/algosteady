@@ -250,6 +250,8 @@ class ExerciseLearningValidatorTests {
                 Arguments.of("hash-chaining", "buckets", "[]"),
                 Arguments.of("hash-chaining", "activeBucket", "7"),
                 Arguments.of("search-binary-iterative", "low", "-1"),
+                Arguments.of("search-binary-iterative", "values", "[1,3,5,7,9,11,15,13,17]"),
+                Arguments.of("search-binary-recursive", "low", "5"),
                 Arguments.of("search-binary-recursive", "high", "99"),
                 Arguments.of("stack-array", "values", "null"),
                 Arguments.of("stack-array", "top", "0"),

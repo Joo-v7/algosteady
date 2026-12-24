@@ -1,5 +1,6 @@
 package com.algosteady.support;
 
+import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.provider.Arguments;
 import org.springframework.core.io.Resource;
@@ -23,10 +24,8 @@ import java.util.stream.Stream;
  * @author Joo
  * @since 2026.10
  */
+@NoArgsConstructor
 public final class ExerciseContentSource {
-
-    private ExerciseContentSource() {
-    }
 
     /**
      * 콘텐츠 메타데이터를 확인하고 경로 순서대로 조회
@@ -66,16 +65,39 @@ public final class ExerciseContentSource {
     }
 
     /**
+     * 기본 검증은 고정 배열 스택의 지원 언어를 사용하고 전체 검증은 모든 과제를 조회
+     * @return API 검증에 사용할 콘텐츠와 언어 코드
+     */
+    public static Stream<Arguments> apiContents() throws IOException {
+        if (Boolean.getBoolean("algosteady.content.full")) {
+            return languageContents();
+        }
+        return languageContents("stack-array");
+    }
+
+    /**
      * API·실행 검증에 사용할 콘텐츠와 지원 언어 조회
      * @return 콘텐츠 리소스와 언어 코드 인자 목록
      */
     public static Stream<Arguments> languageContents() throws IOException {
+        return languageContents(null);
+    }
+
+    /**
+     * 과제와 선택한 분류·언어에 맞는 테스트 인자 조회
+     * @param exerciseId 대상 과제 ID, null이면 모든 과제
+     * @return 콘텐츠와 언어 코드
+     */
+    private static Stream<Arguments> languageContents(String exerciseId) throws IOException {
         JsonMapper jsonMapper = JsonMapper.builder().build();
         List<Arguments> arguments = new ArrayList<>();
         String selectedLanguage = System.getProperty("algosteady.content.language");
         String selectedCategories = System.getProperty("algosteady.content.categories");
         for (Resource resource : contents()) {
             JsonNode content = jsonMapper.readTree(resource.getContentAsString(StandardCharsets.UTF_8));
+            if (exerciseId != null && !exerciseId.equals(content.path("id").asString())) {
+                continue;
+            }
             if (selectedCategories != null && !Set.of(selectedCategories.split(",")).contains(content.path("category").asString())) {
                 continue;
             }

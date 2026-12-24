@@ -14,10 +14,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 /**
- * 제출 코드 컴파일 및 테스트 순차 실행
+ * 공용 작업자에서 Docker 세션별 테스트 수행
  *
  * @author Joo
  * @since 2026.10
@@ -27,6 +28,17 @@ import java.util.function.Consumer;
 public class CodeExecutionService {
 
     private final DockerContainerManager dockerContainerManager;
+    private final ExecutionPool pool;
+
+    /**
+     * 공개 예제는 지정한 시간까지만 기다리고 결과를 호출자에게 직접 반환
+     * @param request 공개 예제 한 건의 실행 요청
+     * @return 준비와 실행 결과
+     * @throws TimeoutException 대기 시간 안에 실행 자리를 얻지 못한 경우
+     */
+    public ExecutionResult executeExample(ExecutionRequest request) throws IOException, InterruptedException, TimeoutException {
+        return pool.runExample(() -> execute(request, result -> {}));
+    }
 
     /**
      * 제출 코드를 컴파일하고 테스트별 실행 결과 전달
@@ -44,7 +56,7 @@ public class CodeExecutionService {
             List<TestExecutionResult> testResults = new ArrayList<>();
             String unavailableReason = preparationResult.status() == PreparationResult.Status.SUCCEEDED ? null : "준비 단계가 완료되지 않아 실행하지 않았습니다.";
 
-            // 테스트를 실행하고 완료 결과를 채점부에 전달
+            // 준비 실패나 환경 장애 이후의 테스트도 순서대로 미실행 결과 전달
             for (TestInput testInput : executionRequest.tests()) {
                 TestExecutionResult testResult;
 
@@ -53,6 +65,7 @@ public class CodeExecutionService {
                 } else {
                     testResult = executionSession.execute(testInput);
                 }
+
                 testResults.add(testResult);
                 onTestCompleted.accept(testResult);
 

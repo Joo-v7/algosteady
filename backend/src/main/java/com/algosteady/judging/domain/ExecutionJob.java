@@ -16,7 +16,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * 실행 원본 및 작업 상태
+ * 메모리에서 처리한 뒤 최종 상태만 저장하는 제출
  *
  * @author Joo
  * @since 2026.10
@@ -24,16 +24,8 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(name = "execution_job")
+@Table(name = "submission")
 public class ExecutionJob {
-
-    /**
-     * 실행·채점 작업 종류
-     */
-    public enum Kind {
-        RUN,
-        GRADING
-    }
 
     /**
      * 작업 진행 상태
@@ -48,6 +40,7 @@ public class ExecutionJob {
     @Id
     private UUID id;
 
+    @Column(nullable = false)
     private UUID memberId;
 
     @Column(nullable = false)
@@ -62,18 +55,12 @@ public class ExecutionJob {
     @Column(nullable = false, columnDefinition = "text")
     private String code;
 
-    private String exampleId;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Kind kind;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status;
 
     @Column(nullable = false)
-    private Instant queuedAt;
+    private Instant submittedAt;
 
     private Instant startedAt;
 
@@ -86,29 +73,15 @@ public class ExecutionJob {
     @Column(columnDefinition = "text")
     private String message;
 
-    private ExecutionJob(String exerciseId, String contentVersion, String language, String code, String exampleId) {
-        this.id = UUID.randomUUID();
+    private ExecutionJob(UUID id, UUID memberId, String exerciseId, String contentVersion, String language, String code, Instant acceptedAt) {
+        this.id = id;
+        this.memberId = memberId;
         this.exerciseId = exerciseId;
         this.contentVersion = contentVersion;
         this.language = language;
         this.code = code;
-        this.exampleId = exampleId;
-        this.kind = exampleId == null ? Kind.GRADING : Kind.RUN;
         this.status = Status.QUEUED;
-        this.queuedAt = Instant.now();
-    }
-
-    /**
-     * 검증한 실행 요청을 대기 작업으로 생성
-     * @param exerciseId 조회 또는 실행할 과제 ID
-     * @param contentVersion 조회 또는 실행할 콘텐츠 버전
-     * @param language 구현 언어 코드
-     * @param code 사용자가 작성한 코드 원본
-     * @param exampleId 실행할 공개 예시 ID
-     * @return 새로 생성한 대기 작업
-     */
-    public static ExecutionJob create(String exerciseId, String contentVersion, String language, String code, String exampleId) {
-        return new ExecutionJob(exerciseId, contentVersion, language, code, exampleId);
+        this.submittedAt = acceptedAt;
     }
 
     /**
@@ -122,10 +95,18 @@ public class ExecutionJob {
      * @return 새로 생성한 대기 작업
      */
     public static ExecutionJob createGrading(UUID memberId, String exerciseId, String contentVersion, String language, String code, Instant acceptedAt) {
-        ExecutionJob job = new ExecutionJob(exerciseId, contentVersion, language, code, null);
-        job.memberId = memberId;
-        job.queuedAt = acceptedAt;
-        return job;
+        return new ExecutionJob(UUID.randomUUID(), memberId, exerciseId, contentVersion, language, code, acceptedAt);
+    }
+
+    /**
+     * 진행 조회용 복사본을 만들어 저장 트랜잭션이 끝나기 전에 최종 상태가 노출되지 않도록 분리
+     * @return 현재 접수 정보와 시작 시각
+     */
+    public ExecutionJob progressCopy() {
+        ExecutionJob copy = new ExecutionJob(id, memberId, exerciseId, contentVersion, language, code, submittedAt);
+        copy.status = status;
+        copy.startedAt = startedAt;
+        return copy;
     }
 
     /**

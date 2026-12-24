@@ -1,4 +1,4 @@
-package com.algosteady.judging.runner.service;
+package com.algosteady.judging.runner.service.python;
 
 import com.algosteady.judging.runner.language.LanguageSpec;
 import com.algosteady.judging.runner.model.ExecutionRequest;
@@ -6,17 +6,17 @@ import com.algosteady.judging.runner.model.ExecutionResult;
 import com.algosteady.judging.runner.model.PreparationResult;
 import com.algosteady.judging.runner.model.TestExecutionResult;
 import com.algosteady.judging.runner.model.TestInput;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import org.junit.jupiter.api.AfterEach;
+import com.algosteady.judging.runner.service.DockerExecutionFixture;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 /**
  * Python 문자열·완전 탐색·DP·포인터 알고리즘의 대표 오답 검증
@@ -24,10 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
  * @author Joo
  * @since 2026.11
  */
-@EnabledIfSystemProperty(named = "algosteady.docker.tests", matches = "true")
-class PythonAlgorithmContentDockerTests {
-
-    private final DockerExecutionFixture fixture = new DockerExecutionFixture();
+class PythonAlgorithmContentDockerTests extends DockerExecutionFixture {
 
     @ParameterizedTest
     @ValueSource(strings = {"search-last", "split-empty", "join-mutate", "trie-prefix", "trie-prune", "permutation-restore", "combination-repeat", "subset-restore", "queen-restore", "activity-sort", "memo-store", "memo-reuse", "knapsack-reuse", "lcs-substring", "lcs-range", "pair-reuse", "window-negative"})
@@ -99,7 +96,7 @@ class PythonAlgorithmContentDockerTests {
                 List.of(new TestInput(testId, test.path("input").asString())));
 
         // when
-        ExecutionResult result = fixture.codeExecutionService.execute(request, actual -> {});
+        ExecutionResult result = codeExecutionService.execute(request, actual -> {});
 
         // then
         Assertions.assertEquals(PreparationResult.Status.SUCCEEDED, result.preparation().status(), scenario);
@@ -144,7 +141,7 @@ class PythonAlgorithmContentDockerTests {
                 Files.readString(Path.of("../content", exerciseId, "python/harness.py")), List.of(new TestInput(scenario, input)));
 
         // when
-        ExecutionResult result = fixture.codeExecutionService.execute(request, actual -> {});
+        ExecutionResult result = codeExecutionService.execute(request, actual -> {});
 
         // then
         Assertions.assertEquals(PreparationResult.Status.SUCCEEDED, result.preparation().status());
@@ -153,10 +150,5 @@ class PythonAlgorithmContentDockerTests {
         Assertions.assertEquals(0, actual.exitCode());
         Assertions.assertEquals(expected, actual.stdout());
         Assertions.assertTrue(actual.stderr().isBlank());
-    }
-
-    @AfterEach
-    void verify_cleanedUp() throws Exception {
-        fixture.assertCleanedUp();
     }
 }

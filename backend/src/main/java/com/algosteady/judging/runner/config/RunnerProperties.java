@@ -20,16 +20,23 @@ public record RunnerProperties(
         int outputLimitBytes,
         double cpus,
         String memory,
-        int pidsLimit
+        int pidsLimit,
+        int workerCount,
+        int queueCapacity,
+        Duration executionWaitTimeout
 ) {
     public RunnerProperties {
         images = Map.copyOf(images);
 
-        if (preparationTimeout == null || preparationTimeout.isNegative() || preparationTimeout.isZero()
-                || testTimeout == null || testTimeout.isNegative() || testTimeout.isZero()
-                || dockerTimeout == null || dockerTimeout.isNegative() || dockerTimeout.isZero()
-                || outputLimitBytes <= 0 || !Double.isFinite(cpus) || cpus <= 0
-                || memory == null || memory.isBlank() || pidsLimit <= 0) {
+        boolean invalidTimeout = preparationTimeout == null || !preparationTimeout.isPositive()
+                || testTimeout == null || !testTimeout.isPositive()
+                || dockerTimeout == null || !dockerTimeout.isPositive()
+                || executionWaitTimeout == null || !executionWaitTimeout.isPositive();
+        boolean invalidPool = workerCount <= 0 || queueCapacity <= 0;
+        boolean invalidResources = outputLimitBytes <= 0 || !Double.isFinite(cpus) || cpus <= 0
+                || memory == null || memory.isBlank() || pidsLimit <= 0;
+
+        if (invalidTimeout || invalidPool || invalidResources) {
             throw new IllegalArgumentException("실행 제한 설정은 양수 값이어야 합니다.");
         }
     }

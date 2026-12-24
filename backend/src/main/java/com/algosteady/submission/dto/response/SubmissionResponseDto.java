@@ -1,4 +1,4 @@
-package com.algosteady.training.dto.response;
+package com.algosteady.submission.dto.response;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -24,7 +24,7 @@ public class SubmissionResponseDto {
     private UUID jobId;
 
     /**
-     * 저장된 제출 식별자의 응답 변환
+     * 접수한 제출 식별자의 응답 변환
      * @param jobId 제출 원본을 포함한 채점 작업 ID
      * @return 제출 ID와 작업 ID 응답
      */

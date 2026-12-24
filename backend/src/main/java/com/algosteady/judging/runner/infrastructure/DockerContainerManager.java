@@ -2,6 +2,7 @@ package com.algosteady.judging.runner.infrastructure;
 
 import com.algosteady.judging.runner.config.RunnerProperties;
 import com.algosteady.judging.runner.model.ExecutionRequest;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.io.ClassPathResource;
@@ -29,6 +30,10 @@ public class DockerContainerManager {
     private final ProcessExecutor processExecutor;
     private final RunnerProperties runnerProperties;
 
+    // 같은 데몬을 쓰는 다른 실행기와 작업 공간·컨테이너를 구분
+    @Getter
+    private final String resourcePrefix = "algosteady-runner-" + UUID.randomUUID() + "-";
+
     /**
      * 제출 코드와 테스트 호출 코드를 준비하고 실행 세션 생성
      * @param executionRequest 언어별 제출 코드와 테스트 입력
@@ -41,8 +46,9 @@ public class DockerContainerManager {
             throw new IllegalArgumentException("실행 이미지가 등록되지 않은 언어입니다: " + executionRequest.language().getId());
         }
 
-        Path workspace = Files.createTempDirectory("algosteady-runner-");
-        DockerExecutionSession executionSession = new DockerExecutionSession("algosteady-runner-" + UUID.randomUUID(), workspace, executionRequest.language(), runnerProperties, processExecutor);
+        Path workspace = Files.createTempDirectory(resourcePrefix);
+        String containerName = workspace.getFileName().toString();
+        DockerExecutionSession executionSession = new DockerExecutionSession(containerName, workspace, executionRequest.language(), runnerProperties, processExecutor);
 
         try {
             // 컨테이너에서 읽을 소스 파일과 실행 스크립트 준비
@@ -50,14 +56,13 @@ public class DockerContainerManager {
             writeSource(workspace.resolve(executionRequest.language().getSubmissionFilename()), executionRequest.code());
             writeSource(workspace.resolve(executionRequest.language().getHarnessFilename()), executionRequest.harness());
             writeSource(workspace.resolve("input.txt"), "");
+
             try (InputStream stageScript = new ClassPathResource("runner/stage.sh").getInputStream()) {
                 Files.copy(stageScript, workspace.resolve("stage.sh"));
             }
             Files.setPosixFilePermissions(workspace.resolve("stage.sh"), PosixFilePermissions.fromString("rw-r--r--"));
 
-            // 작업용 컨테이너 시작
             executionSession.start(imageName);
-
             return executionSession;
         } catch (IOException | InterruptedException | RuntimeException | Error exception) {
             try {

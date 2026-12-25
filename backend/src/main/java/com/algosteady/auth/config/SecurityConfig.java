@@ -11,7 +11,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.core.session.SessionRegistry;
-import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
@@ -46,6 +45,7 @@ public class SecurityConfig {
         http.httpBasic(AbstractHttpConfigurer::disable);
         http.formLogin(AbstractHttpConfigurer::disable);
         http.requestCache(AbstractHttpConfigurer::disable);
+
         http.sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                 .maximumSessions(1) // 동시 로그인 세션 1개로 제한
@@ -54,8 +54,8 @@ public class SecurityConfig {
 
         // 학습·예제 실행은 공개, 제출·기록은 로그인 필요
         http.authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/api/auth/me", "/api/learning/history", "/api/submissions/**").authenticated()
-                .requestMatchers("/api/exercises/**", "/api/learning/today", "/api/runs", "/api/jobs/**", "/api/auth/providers", "/api/auth/csrf", "/oauth2/**", "/login/**", "/error").permitAll()
+                .requestMatchers("/api/auth/me", "/api/learning/history", "/api/submissions/**", "/api/jobs/**").authenticated()
+                .requestMatchers("/api/exercises/**", "/api/learning/today", "/api/runs", "/api/auth/providers", "/api/auth/csrf", "/oauth2/**", "/login/**", "/error").permitAll()
                 .anyRequest().denyAll());
 
         http.oauth2Login(oauth -> oauth
@@ -78,14 +78,6 @@ public class SecurityConfig {
                 .accessDeniedHandler(securityExceptionHandler));
 
         return http.build();
-    }
-
-    /**
-     * 로그인 세션의 회원별 조회와 탈퇴 시 만료 처리
-     */
-    @Bean
-    public SessionRegistry sessionRegistry() {
-        return new SessionRegistryImpl();
     }
 
     /**

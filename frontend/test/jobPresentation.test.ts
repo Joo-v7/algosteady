@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Job } from '../src/api/runs.ts'
-import { getJobPresentation } from '../src/jobPresentation.ts'
+import type { ExecutionResult } from '../src/api/runs.ts'
+import { getJobPresentation } from '../src/presentation/jobPresentation.ts'
 
-function completedJob(kind: Job['kind'] = 'GRADING'): Job {
+function completedJob(kind: ExecutionResult['kind'] = 'GRADING'): ExecutionResult {
     return {
-        jobId: 'job',
-        exerciseId: 'stack-array',
-        exerciseTitle: '고정 배열 스택',
-        contentVersion: '1.0.1',
         language: 'c',
         code: 'code',
         exampleId: null,

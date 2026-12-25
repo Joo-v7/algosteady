@@ -1,30 +1,26 @@
 package com.algosteady.judging;
 
 import com.algosteady.exercise.service.ExerciseService;
+import com.algosteady.judging.domain.CriterionProgress;
 import com.algosteady.judging.domain.ExecutionJob;
 import com.algosteady.judging.domain.ExecutionTestResult;
+import com.algosteady.judging.domain.TestVerdict;
 import com.algosteady.judging.dto.response.JobResponseDto;
 import com.algosteady.judging.dto.response.JobSummaryResponseDto;
 import com.algosteady.judging.repository.ExecutionJobRepository;
 import com.algosteady.judging.repository.ExecutionTestResultRepository;
 import com.algosteady.judging.repository.ExecutionTestSummary;
 import com.algosteady.judging.runner.model.ExecutionResult;
-import com.algosteady.judging.runner.model.PreparationResult;
 import com.algosteady.judging.runner.model.TestExecutionResult;
+import com.algosteady.judging.service.ExecutionWorker;
 import com.algosteady.judging.service.JudgingService;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import com.algosteady.member.domain.Member;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -34,6 +30,14 @@ import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * 작업 상태 변경·기대값 비교 및 결과 조회 검증
@@ -56,55 +60,37 @@ class JudgingServiceTests {
     @Mock
     private ExerciseService exerciseService;
 
+    @Mock
+    private ExecutionWorker executionWorker;
+
     @Spy
     private JsonMapper jsonMapper = JsonMapper.builder().build();
+
+    @Test
+    @DisplayName("연결된 테스트가 없는 채점 기준은 통과로 집계하지 않습니다.")
+    void criterionWithoutTestsDoesNotPass() {
+        // when
+        CriterionProgress progress = CriterionProgress.calculate("missing", List.of(), Set.of());
+
+        // then
+        Assertions.assertFalse(progress.isPassed());
+    }
 
     @Test
     @DisplayName("줄바꿈을 정규화하되 출력 공백과 종료 코드는 구분합니다.")
     void saveTest_normalizesOnlyLineEndings() {
         // given
         JsonNode expected = jsonMapper.readTree("{\"stdout\":\"OK\\n\",\"exitCode\":1,\"stderrRequired\":true}");
-        ExecutionJob job = ExecutionJob.create("stack-array", "1.0.0", "c", "code", "example");
-        UUID jobId = job.getId();
-        Mockito.when(executionJobRepository.findById(jobId)).thenReturn(Optional.of(job));
 
-        // when
-        judgingService.saveTest(jobId, new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK\r\n", "error", 1, 10L, null), expected);
-        judgingService.saveTest(jobId, new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK", "error", 1, 10L, null), expected);
-        judgingService.saveTest(jobId, new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK \n", "error", 1, 10L, null), expected);
-        judgingService.saveTest(jobId, new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK", "error", 0, 10L, null), expected);
-        judgingService.saveTest(jobId, new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK", "", 1, 10L, null), expected);
-
-        // then
-        ArgumentCaptor<ExecutionTestResult> captured = ArgumentCaptor.forClass(ExecutionTestResult.class);
-        Mockito.verify(executionTestResultRepository, Mockito.times(5)).save(captured.capture());
-        Assertions.assertEquals(List.of(true, true, false, false, false), captured.getAllValues().stream()
-                .map(ExecutionTestResult::isPassed)
-                .toList());
+        // when / then
+        Assertions.assertTrue(TestVerdict.matches(new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK\r\n", "error", 1, 10L, null), expected));
+        Assertions.assertTrue(TestVerdict.matches(new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK", "error", 1, 10L, null), expected));
+        Assertions.assertFalse(TestVerdict.matches(new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK \n", "error", 1, 10L, null), expected));
+        Assertions.assertFalse(TestVerdict.matches(new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK\n\n", "error", 1, 10L, null), expected));
+        Assertions.assertFalse(TestVerdict.matches(new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK", "error", 0, 10L, null), expected));
+        Assertions.assertFalse(TestVerdict.matches(new TestExecutionResult("example", TestExecutionResult.Status.COMPLETED, "OK", "", 1, 10L, null), expected));
     }
 
-    @Test
-    @DisplayName("컴파일 실패는 완료 결과로 저장하고 실행 환경 장애는 작업 실패로 저장합니다.")
-    void complete_distinguishesProgramAndEnvironmentFailure() {
-        // given
-        ExecutionJob executionJob = ExecutionJob.create("stack-array", "1.0.0", "c", "code", "example");
-        Mockito.when(executionJobRepository.findById(executionJob.getId())).thenReturn(Optional.of(executionJob));
-        ExecutionResult compilationFailure = new ExecutionResult(new PreparationResult(PreparationResult.Status.FAILED, "", "error", 1, null), List.of());
-        ExecutionResult environmentFailure = new ExecutionResult(new PreparationResult(PreparationResult.Status.ENVIRONMENT_ERROR, "", "docker error", null, null), List.of());
-
-        // when
-        judgingService.complete(executionJob.getId(), compilationFailure);
-
-        // then
-        Assertions.assertEquals(ExecutionJob.Status.COMPLETED, executionJob.getStatus());
-
-        // when
-        judgingService.complete(executionJob.getId(), environmentFailure);
-
-        // then
-        Assertions.assertEquals(ExecutionJob.Status.FAILED, executionJob.getStatus());
-        Assertions.assertNotNull(executionJob.getCompletedAt());
-    }
     /**
      * 기준별 상태와 기록 요약 조회 검증
      */
@@ -126,7 +112,7 @@ class JudgingServiceTests {
             testContents = jsonMapper.readTree(new ClassPathResource("content/stack-array/c/tests.json").getContentAsString(StandardCharsets.UTF_8));
             snapshot.putObject("sources").putObject("c").set("tests", testContents);
             Mockito.when(exerciseService.findSnapshot(executionJob.getExerciseId(), executionJob.getContentVersion(), "c")).thenReturn(snapshot);
-            Mockito.when(executionJobRepository.findById(executionJob.getId())).thenReturn(Optional.of(executionJob));
+            Mockito.when(executionJobRepository.findByIdAndMemberId(executionJob.getId(), memberId)).thenReturn(Optional.of(executionJob));
             Mockito.when(executionTestResultRepository.findAllByJobId(executionJob.getId())).thenReturn(storedResults);
         }
 
@@ -241,7 +227,7 @@ class JudgingServiceTests {
 
         @Test
         @DisplayName("중단된 작업도 상세와 기록 요약에서 같은 통과 기준 수를 반환합니다.")
-        void findSummariesByIds_success_matchesDetailsAfterInterruption() {
+        void summarize_success_matchesDetailsAfterInterruption() {
             // given
             storedResults.add(createStoredResult(testContents.get(0), TestExecutionResult.Status.COMPLETED, true));
             storedResults.add(createStoredResult(testContents.get(1), TestExecutionResult.Status.COMPLETED, true));
@@ -258,12 +244,11 @@ class JudgingServiceTests {
                 }
                 testSummaries.add(summary);
             }
-            Mockito.when(executionJobRepository.findAllById(List.of(executionJob.getId()))).thenReturn(List.of(executionJob));
             Mockito.when(executionTestResultRepository.findSummariesByJobIds(List.of(executionJob.getId()))).thenReturn(testSummaries);
 
             // when
             JobResponseDto details = judgingService.findById(executionJob.getId(), memberId);
-            JobSummaryResponseDto summary = judgingService.findSummariesByIds(List.of(executionJob.getId())).get(executionJob.getId());
+            JobSummaryResponseDto summary = judgingService.summarize(List.of(executionJob)).get(executionJob.getId());
 
             // then
             Assertions.assertEquals(1, summary.getPassedCriteria());

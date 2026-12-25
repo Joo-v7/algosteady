@@ -35,30 +35,34 @@ public class ProcessExecutor {
      */
     public Result execute(List<String> command, Path input, Duration timeout, int outputLimitBytes, TerminationAction onLimit) throws IOException, InterruptedException {
         ProcessBuilder processBuilder = new ProcessBuilder(command);
-
         if (input != null) {
             processBuilder.redirectInput(input.toFile());
         }
+
+        // 한쪽 버퍼가 차서 프로세스가 멈추지 않도록 두 스트림을 동시에 수집
         Process process = processBuilder.start();
         OutputCollector outputCollector = new OutputCollector(outputLimitBytes);
         Thread stdoutThread = Thread.ofVirtual().start(() -> outputCollector.read(process.getInputStream(), outputCollector.stdout));
         Thread stderrThread = Thread.ofVirtual().start(() -> outputCollector.read(process.getErrorStream(), outputCollector.stderr));
+
         Status status = Status.COMPLETED;
         boolean terminationRequested = false;
-        long deadline = System.nanoTime() + timeout.toNanos();
+        long startedAt = System.nanoTime();
+        long timeoutNanos = timeout.toNanos();
 
         try {
             if (input == null) {
                 process.getOutputStream().close();
             }
-            // 시간·출력 제한 도달 시 실행 종료
+
+            // 출력 초과로 종료를 요청했다면 시간 초과 시 같은 요청을 반복하지 않음
             while (!process.waitFor(20, TimeUnit.MILLISECONDS)) {
                 if (outputCollector.exceeded && !terminationRequested) {
                     onLimit.terminate();
                     terminationRequested = true;
                 }
 
-                if (System.nanoTime() >= deadline) {
+                if (System.nanoTime() - startedAt >= timeoutNanos) {
                     status = Status.RESPONSE_TIMEOUT;
 
                     if (!terminationRequested) {
@@ -69,13 +73,14 @@ public class ProcessExecutor {
                 }
             }
 
-            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+            if (!process.waitFor(timeoutNanos, TimeUnit.NANOSECONDS)) {
                 throw new IOException("호스트 명령이 종료되지 않았습니다.");
             }
-            stdoutThread.join(timeout.toMillis());
-            stderrThread.join(timeout.toMillis());
 
-            if (stdoutThread.isAlive() || stderrThread.isAlive()) {
+            // 프로세스 종료 후 버퍼에 남은 출력까지 확인
+            boolean stdoutFinished = stdoutThread.join(timeout);
+            boolean stderrFinished = stderrThread.join(timeout);
+            if (!stdoutFinished || !stderrFinished) {
                 throw new IOException("명령 출력 수집이 종료되지 않았습니다.");
             }
 
@@ -175,6 +180,7 @@ public class ProcessExecutor {
                 byte[] buffer = new byte[8192];
                 int count;
                 while ((count = stream.read(buffer)) != -1) {
+                    // 표준 출력과 오류 출력이 하나의 바이트 한도를 공유
                     synchronized (this) {
                         int accepted = Math.min(count, outputLimitBytes - capturedBytes);
                         destination.write(buffer, 0, accepted);
@@ -191,15 +197,19 @@ public class ProcessExecutor {
         }
 
         /**
-         * 수집한 출력의 불완전한 문자를 제외한 UTF-8 변환
+         * 수집한 출력을 저장 가능한 UTF-8 문자열로 변환
          * @param stream 출력 바이트를 저장한 버퍼
          * @return 디코딩한 출력 문자열
          */
         private String text(ByteArrayOutputStream stream) throws IOException {
-            return StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(CodingErrorAction.IGNORE)
-                    .onUnmappableCharacter(CodingErrorAction.IGNORE)
+            // 잘못된 바이트를 조용히 지우면 오답이 정답과 같아질 수 있어 한 바이트로 대체
+            String output = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPLACE)
+                    .replaceWith("?")
                     .decode(ByteBuffer.wrap(stream.toByteArray())).toString();
+
+            // PostgreSQL의 text와 jsonb에는 널 문자를 저장할 수 없음
+            return output.replace('\0', '?');
         }
     }
 }

@@ -3,6 +3,7 @@ package com.algosteady.learning.service;
 import com.algosteady.exercise.dto.response.ExerciseSummaryResponseDto;
 import com.algosteady.exercise.service.ExerciseService;
 import com.algosteady.judging.domain.GradingPassedEvent;
+import com.algosteady.judging.repository.ExecutionJobRepository;
 import com.algosteady.learning.domain.DailyLearning;
 import com.algosteady.learning.domain.DailyLearningCompletion;
 import com.algosteady.learning.dto.response.DailyLearningResponseDto;
@@ -10,21 +11,18 @@ import com.algosteady.learning.dto.response.LearningHistoryDayResponseDto;
 import com.algosteady.learning.dto.response.LearningHistoryResponseDto;
 import com.algosteady.learning.repository.DailyLearningCompletionRepository;
 import com.algosteady.learning.repository.DailyLearningRepository;
-import com.algosteady.judging.domain.ExecutionJob;
-import com.algosteady.judging.repository.ExecutionJobRepository;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * 오늘의 학습 배정 및 회원별 완료·기록 관리
@@ -61,6 +59,7 @@ public class DailyLearningService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "등록된 학습이 없습니다.");
         }
 
+        // 동시에 배정한 요청이 있으면 먼저 저장된 과제를 사용
         String exerciseId = DailyLearning.selectExerciseId(learningDate, exerciseIds);
         dailyLearningRepository.assign(learningDate, exerciseId);
         return dailyLearningRepository.findById(learningDate).orElseThrow();
@@ -73,6 +72,7 @@ public class DailyLearningService {
     @EventListener
     @Transactional
     public void recordCompletion(GradingPassedEvent event) {
+        // 제출 접수 시각으로 학습 날짜 결정
         LocalDate learningDate = DailyLearning.learningDateAt(event.acceptedAt());
         Optional<DailyLearning> dailyLearning = dailyLearningRepository.findById(learningDate);
         if (dailyLearning.isEmpty() || !dailyLearning.get().getExerciseId().equals(event.exerciseId())) {
@@ -113,17 +113,14 @@ public class DailyLearningService {
             expectedDate = expectedDate.minusDays(1);
         }
 
-        List<DailyLearningCompletion> yearlyCompletions = completions.stream()
+        // 연속·누적 일수는 전체 기록으로 계산하고 달력만 선택한 연도로 제한
+        List<LearningHistoryDayResponseDto> days = completions.stream()
                 .filter(completion -> completion.getLearningDate().getYear() == selectedYear)
+                .map(completion -> LearningHistoryDayResponseDto.builder()
+                        .learningDate(completion.getLearningDate())
+                        .submissionId(completion.getJobId())
+                        .build())
                 .toList();
-        // 선택 연도의 완료 날짜와 본인 제출 상세 연결
-        List<LearningHistoryDayResponseDto> days = new ArrayList<>();
-        for (DailyLearningCompletion completion : yearlyCompletions) {
-            days.add(LearningHistoryDayResponseDto.builder()
-                    .learningDate(completion.getLearningDate())
-                    .submissionId(completion.getJobId())
-                    .build());
-        }
 
         return LearningHistoryResponseDto.builder()
                 .learningDate(today)
@@ -144,10 +141,16 @@ public class DailyLearningService {
     public DailyLearningResponseDto findToday(UUID memberId) {
         LocalDate learningDate = DailyLearning.learningDateAt(Instant.now());
         DailyLearning dailyLearning = assign(learningDate);
-        boolean completed = memberId != null && dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, learningDate).isPresent();
-        Instant start = learningDate.atTime(6, 0).atZone(ZoneId.of("Asia/Seoul")).toInstant();
-        Instant end = learningDate.plusDays(1).atTime(6, 0).atZone(ZoneId.of("Asia/Seoul")).toInstant();
-        boolean attempted = memberId != null && executionJobRepository.existsByMemberIdAndExerciseIdAndKindAndQueuedAtGreaterThanEqualAndQueuedAtLessThan(memberId, dailyLearning.getExerciseId(), ExecutionJob.Kind.GRADING, start, end);
+
+        boolean completed = false;
+        boolean attempted = false;
+        if (memberId != null) {
+            Instant start = DailyLearning.startOfLearningDate(learningDate);
+            Instant end = DailyLearning.startOfLearningDate(learningDate.plusDays(1));
+
+            completed = dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, learningDate).isPresent();
+            attempted = executionJobRepository.existsByMemberIdAndExerciseIdAndSubmittedAtGreaterThanEqualAndSubmittedAtLessThan(memberId, dailyLearning.getExerciseId(), start, end);
+        }
 
         return DailyLearningResponseDto.builder()
                 .learningDate(learningDate)

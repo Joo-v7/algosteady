@@ -1,10 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ApiError, requestApi } from '../src/api/exercises.ts'
+import { getSubmissions } from '../src/api/submissions.ts'
+import { createRun } from '../src/api/runs.ts'
+import { ApiError, requestApi } from '../src/api/client.ts'
 
 test('정상 API 응답의 JSON을 반환한다', async context => {
     context.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ jobId: 'job' }), { status: 202 }))
-    assert.deepEqual(await requestApi('/api/runs'), { jobId: 'job' })
+    assert.deepEqual(await requestApi('/api/submissions'), { jobId: 'job' })
+})
+
+test('예제 실행은 CSRF 조회와 POST 한 번으로 결과를 받는다', async context => {
+    const calls: string[] = []
+    const response = { preparation: { status: 'SUCCEEDED' }, test: { passed: true } }
+    context.mock.method(globalThis, 'fetch', async (url: string, options?: RequestInit) => {
+        calls.push(url)
+        if (url === '/api/auth/csrf') {
+            return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'token' })
+        }
+        assert.equal(options?.method, 'POST')
+        return Response.json(response)
+    })
+    const result = await createRun({
+        exerciseId: 'stack-array', contentVersion: '1', language: 'c', code: 'code', exampleId: 'public-example'
+    }, new AbortController().signal)
+    assert.deepEqual(result, response)
+    assert.deepEqual(calls, ['/api/auth/csrf', '/api/runs'])
 })
 
 test('HTTP 오류의 상태와 서버 메시지를 함께 보존한다', async context => {
@@ -65,4 +85,22 @@ test('CSRF 토큰 조회 실패 시 변경 요청을 보내지 않는다', async
 
     await assert.rejects(requestApi('/api/runs', { method: 'POST' }), error => error instanceof ApiError && error.status === 503)
     assert.deepEqual(calls, ['/api/auth/csrf'])
+})
+
+test('제출 기록은 선택한 언어와 0부터 시작하는 서버 페이지 번호를 유지한다', async context => {
+    const controller = new AbortController()
+    const requests: string[] = []
+    context.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+        requests.push(url)
+        assert.equal(options.signal, controller.signal)
+        return Response.json({ content: [], totalPages: 0 })
+    })
+
+    await getSubmissions('stack-array', 0, controller.signal, 'python')
+    await getSubmissions('stack-array', 2, controller.signal, 'python')
+
+    assert.deepEqual(requests, [
+        '/api/submissions?exerciseId=stack-array&language=python&page=0',
+        '/api/submissions?exerciseId=stack-array&language=python&page=2'
+    ])
 })

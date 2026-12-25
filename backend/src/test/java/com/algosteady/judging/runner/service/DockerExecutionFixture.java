@@ -3,17 +3,16 @@ package com.algosteady.judging.runner.service;
 import com.algosteady.judging.runner.config.RunnerProperties;
 import com.algosteady.judging.runner.infrastructure.DockerContainerManager;
 import com.algosteady.judging.runner.infrastructure.ProcessExecutor;
+import org.junit.jupiter.api.AfterEach;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -22,38 +21,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author Joo
  * @since 2026.10
  */
-class DockerExecutionFixture {
+public abstract class DockerExecutionFixture {
 
     final RunnerProperties runnerProperties = new RunnerProperties(Map.of("c", "algosteady-runner-c:14.4.0", "python", "algosteady-runner-python:3.14.10"),
-            Duration.ofSeconds(30), Duration.ofSeconds(2), Duration.ofSeconds(10), 1048576, 1, "512m", 128);
+            Duration.ofSeconds(30), Duration.ofSeconds(2), Duration.ofSeconds(10), 1048576, 1, "512m", 128, 2, 20, Duration.ofSeconds(5));
     final ProcessExecutor processExecutor = new ProcessExecutor();
-    final CodeExecutionService codeExecutionService = new CodeExecutionService(new DockerContainerManager(processExecutor, runnerProperties));
-    private final Set<Path> initialWorkspaces = workspaces();
-    private final String containerPrefix = "algosteady-runner-";
+    private final ExecutionPool workers = new ExecutionPool(runnerProperties);
+    private final DockerContainerManager manager = new DockerContainerManager(processExecutor, runnerProperties);
+    protected final CodeExecutionService codeExecutionService = new CodeExecutionService(manager, workers);
 
-    /**
-     * 실행용 컨테이너와 임시 작업 공간의 정리 검증
-     */
-    void assertCleanedUp() throws Exception {
-        // given
-        ProcessExecutor.Result containers = processExecutor.execute(List.of("docker", "ps", "-a", "--filter", "name=" + containerPrefix,
-                        "--format", "{{.Names}}"), null, Duration.ofSeconds(10), 1048576, () -> {});
+    @AfterEach
+    protected void assertCleanedUp() throws Exception {
+        workers.stop();
+
+        // 다른 테스트나 로컬 서버가 동시에 사용 중인 자원은 검사 대상에서 제외
+        String prefix = manager.getResourcePrefix();
+        ProcessExecutor.Result containers = processExecutor.execute(List.of("docker", "ps", "-a", "--filter", "name=" + prefix,
+                "--format", "{{.Names}}"), null, Duration.ofSeconds(10), 1048576, () -> {});
         assertTrue(containers.succeeded(), containers.diagnostic());
         assertTrue(containers.stdout().isBlank(), containers.stdout());
-        assertEquals(initialWorkspaces, workspaces());
-    }
 
-    /**
-     * 현재 남아 있는 실행용 임시 작업 공간 조회
-     * @return 실행용 임시 작업 공간 경로 집합
-     */
-    private Set<Path> workspaces() {
         try (Stream<Path> files = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
-            return files
-                    .filter(path -> path.getFileName().toString().startsWith("algosteady-runner-"))
-                    .collect(Collectors.toSet());
-        } catch (java.io.IOException exception) {
-            throw new java.io.UncheckedIOException(exception);
+            assertFalse(files.anyMatch(path -> path.getFileName().toString().startsWith(prefix)), prefix);
         }
     }
 }

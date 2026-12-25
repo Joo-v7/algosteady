@@ -5,11 +5,6 @@ import com.algosteady.auth.dto.response.OAuthProviderResponseDto;
 import com.algosteady.member.domain.Member;
 import com.algosteady.member.repository.MemberRepository;
 import com.algosteady.member.service.MemberService;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientProperties;
 import org.springframework.http.HttpStatus;
@@ -27,6 +22,12 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * OAuth 로그인 및 현재 회원 조회
@@ -48,9 +49,12 @@ public class AuthService {
      * @return 로그인 화면에 표시할 제공자 목록
      */
     public List<OAuthProviderResponseDto> findProviders() {
-        List<OAuthProviderResponseDto> response = new ArrayList<>();
+        List<String> providerIds = oauth2ClientProperties.getRegistration().keySet().stream()
+                .sorted()
+                .toList();
 
-        for (String id : oauth2ClientProperties.getRegistration().keySet().stream().sorted().toList()) {
+        List<OAuthProviderResponseDto> response = new ArrayList<>();
+        for (String id : providerIds) {
             ClientRegistration registration = clientRegistrationRepository.findByRegistrationId(id);
             response.add(OAuthProviderResponseDto.builder()
                     .id(id)
@@ -87,6 +91,8 @@ public class AuthService {
     public OAuth2User loadUser(OAuth2UserRequest request) {
         OAuth2User user = new DefaultOAuth2UserService().loadUser(request);
         Member member = memberService.login(request.getClientRegistration().getRegistrationId(), user.getName(), user.getAttribute("email"), user.getAttribute("name"));
+
+        // 이후 요청에서는 제공자 계정 대신 내부 회원 ID로 본인 확인
         Map<String, Object> attributes = new HashMap<>(user.getAttributes());
         attributes.put("member_id", member.getId().toString());
 
@@ -101,6 +107,7 @@ public class AuthService {
     public OidcUser loadOidcUser(OidcUserRequest request) {
         OidcUser user = new OidcUserService().loadUser(request);
         Member member = memberService.login(request.getClientRegistration().getRegistrationId(), user.getSubject(), user.getEmail(), user.getFullName());
+
         Map<String, Object> claims = new HashMap<>(user.getClaims());
         claims.put("member_id", member.getId().toString());
 

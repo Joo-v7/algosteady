@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1192" height="640" viewBox="0 0 1192 640" role="img" aria-labelledby="title desc">
+  <title id="title">AlgoSteady 주요 키와 테이블 관계</title>
+  <desc id="desc">회원과 버전별 과제가 제출로 연결되고, 제출에는 테스트 결과와 일일 학습 완료 기록이 연결된다. 학습 분류에는 콘텐츠 분류가 연결된다.</desc>
+  <rect width="100%" height="100%" fill="#f5f8fc" rx="16"/>
+  <g font-family="Arial, Apple SD Gothic Neo, Malgun Gothic, Noto Sans CJK KR, sans-serif">
+    <g id="member_account">
+      <rect x="20" y="49" width="336" height="96" rx="12" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+      <path fill="#203449" d="M32 49h312q12 0 12 12v36h-336v-36q0 -12 12 -12Z"/>
+      <text x="36" y="80" font-size="21" fill="#ffffff" font-weight="700" text-anchor="start">member_account</text>
+      <text x="37" y="127" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">PK</text>
+      <text x="86" y="127" font-size="20" fill="#203449" font-weight="500" text-anchor="start">id</text>
+    </g>
+    <g id="submission">
+      <rect x="428" y="18" width="336" height="192" rx="12" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+      <path fill="#203449" d="M440 18h312q12 0 12 12v36h-336v-36q0 -12 12 -12Z"/>
+      <text x="444" y="49" font-size="21" fill="#ffffff" font-weight="700" text-anchor="start">submission</text>
+      <text x="445" y="96" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">PK</text>
+      <text x="494" y="96" font-size="20" fill="#203449" font-weight="500" text-anchor="start">id</text>
+      <text x="445" y="128" font-size="16" fill="#16725f" font-weight="700" text-anchor="start">FK</text>
+      <text x="494" y="128" font-size="20" fill="#203449" font-weight="500" text-anchor="start">member_id</text>
+      <text x="445" y="160" font-size="16" fill="#16725f" font-weight="700" text-anchor="start">FK</text>
+      <text x="494" y="160" font-size="20" fill="#203449" font-weight="500" text-anchor="start">exercise_id</text>
+      <text x="445" y="192" font-size="16" fill="#16725f" font-weight="700" text-anchor="start">FK</text>
+      <text x="494" y="192" font-size="20" fill="#203449" font-weight="500" text-anchor="start">content_version</text>
+    </g>
+    <g id="exercise_content">
+      <rect x="836" y="50" width="336" height="160" rx="12" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+      <path fill="#3266ad" d="M848 50h312q12 0 12 12v36h-336v-36q0 -12 12 -12Z"/>
+      <text x="852" y="81" font-size="21" fill="#ffffff" font-weight="700" text-anchor="start">exercise_content</text>
+      <text x="853" y="128" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">PK</text>
+      <text x="902" y="128" font-size="20" fill="#203449" font-weight="500" text-anchor="start">id</text>
+      <text x="853" y="160" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">UK</text>
+      <text x="902" y="160" font-size="20" fill="#203449" font-weight="500" text-anchor="start">exercise_id</text>
+      <text x="853" y="192" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start"></text>
+      <text x="902" y="192" font-size="20" fill="#203449" font-weight="500" text-anchor="start">content_version</text>
+    </g>
+    <path d="M892 147H886V187H892" fill="none" stroke="#3266ad" stroke-width="2.5" stroke-linejoin="round"/>
+    <g id="daily_learning">
+      <rect x="20" y="330" width="336" height="96" rx="12" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+      <path fill="#16725f" d="M32 330h312q12 0 12 12v36h-336v-36q0 -12 12 -12Z"/>
+      <text x="36" y="361" font-size="21" fill="#ffffff" font-weight="700" text-anchor="start">daily_learning</text>
+      <text x="37" y="408" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">PK</text>
+      <text x="86" y="408" font-size="20" fill="#203449" font-weight="500" text-anchor="start">learning_date</text>
+    </g>
+    <g id="daily_learning_completion">
+      <rect x="428" y="275" width="336" height="192" rx="12" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+      <path fill="#16725f" d="M440 275h312q12 0 12 12v36h-336v-36q0 -12 12 -12Z"/>
+      <text x="444" y="306" font-size="21" fill="#ffffff" font-weight="700" text-anchor="start">daily_learning_completion</text>
+      <text x="445" y="353" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">PK</text>
+      <text x="494" y="353" font-size="20" fill="#203449" font-weight="500" text-anchor="start">id</text>
+      <text x="445" y="385" font-size="16" fill="#16725f" font-weight="700" text-anchor="start">FK</text>
+      <text x="494" y="385" font-size="20" fill="#203449" font-weight="500" text-anchor="start">member_id</text>
+      <text x="445" y="417" font-size="16" fill="#16725f" font-weight="700" text-anchor="start">FK</text>
+      <text x="494" y="417" font-size="20" fill="#203449" font-weight="500" text-anchor="start">learning_date</text>
+      <text x="445" y="449" font-size="16" fill="#16725f" font-weight="700" text-anchor="start">FK</text>
+      <text x="494" y="449" font-size="20" fill="#203449" font-weight="500" text-anchor="start">submission_id</text>
+    </g>
+    <g id="submission_test_result">
+      <rect x="836" y="280" width="336" height="128" rx="12" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+      <path fill="#203449" d="M848 280h312q12 0 12 12v36h-336v-36q0 -12 12 -12Z"/>
+      <text x="852" y="311" font-size="21" fill="#ffffff" font-weight="700" text-anchor="start">submission_test_result</text>
+      <text x="853" y="358" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">PK</text>
+      <text x="902" y="358" font-size="20" fill="#203449" font-weight="500" text-anchor="start">id</text>
+      <text x="853" y="390" font-size="16" fill="#16725f" font-weight="700" text-anchor="start">FK</text>
+      <text x="902" y="390" font-size="20" fill="#203449" font-weight="500" text-anchor="start">submission_id</text>
+    </g>
+    <g id="exercise_category">
+      <rect x="20" y="512" width="336" height="96" rx="12" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+      <path fill="#3266ad" d="M32 512h312q12 0 12 12v36h-336v-36q0 -12 12 -12Z"/>
+      <text x="36" y="543" font-size="21" fill="#ffffff" font-weight="700" text-anchor="start">exercise_category</text>
+      <text x="37" y="590" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">PK</text>
+      <text x="86" y="590" font-size="20" fill="#203449" font-weight="500" text-anchor="start">id</text>
+    </g>
+    <g id="exercise_category_mapping">
+      <rect x="428" y="496" width="336" height="128" rx="12" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+      <path fill="#3266ad" d="M440 496h312q12 0 12 12v36h-336v-36q0 -12 12 -12Z"/>
+      <text x="444" y="527" font-size="21" fill="#ffffff" font-weight="700" text-anchor="start">exercise_category_mapping</text>
+      <text x="445" y="574" font-size="16" fill="#3266ad" font-weight="700" text-anchor="start">PK</text>
+      <text x="494" y="574" font-size="20" fill="#203449" font-weight="500" text-anchor="start">content_category</text>
+      <text x="445" y="606" font-size="16" fill="#16725f" font-weight="700" text-anchor="start">FK</text>
+      <text x="494" y="606" font-size="20" fill="#203449" font-weight="500" text-anchor="start">category_id</text>
+    </g>
+    <g><title>member_account → submission</title>
+    <path d="M356 87H428" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/>
+    <g transform="translate(356 87) rotate(0)"><path d="M11 -9V9M17 -9V9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <g transform="translate(428 87) rotate(180)"><path d="M0 -9L15 0 0 9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="22" cy="0" r="5" fill="#f5f8fc" stroke="#50677d" stroke-width="2.2"/></g>
+    </g>
+    <g><title>exercise_content → submission</title>
+    <path d="M836 170H764" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/>
+    <g transform="translate(836 170) rotate(180)"><path d="M11 -9V9M17 -9V9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <g transform="translate(764 170) rotate(0)"><path d="M0 -9L15 0 0 9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="22" cy="0" r="5" fill="#f5f8fc" stroke="#50677d" stroke-width="2.2"/></g>
+    </g>
+    <g><title>member_account → daily_learning_completion</title>
+    <path d="M356 122H392V377H428" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/>
+    <g transform="translate(356 122) rotate(0)"><path d="M11 -9V9M17 -9V9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <g transform="translate(428 377) rotate(180)"><path d="M0 -9L15 0 0 9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="22" cy="0" r="5" fill="#f5f8fc" stroke="#50677d" stroke-width="2.2"/></g>
+    </g>
+    <g><title>daily_learning → daily_learning_completion</title>
+    <path d="M356 410H428" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/>
+    <g transform="translate(356 410) rotate(0)"><path d="M11 -9V9M17 -9V9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <g transform="translate(428 410) rotate(180)"><path d="M0 -9L15 0 0 9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="22" cy="0" r="5" fill="#f5f8fc" stroke="#50677d" stroke-width="2.2"/></g>
+    </g>
+    <g><title>submission → daily_learning_completion</title>
+    <path d="M596 210V275" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/>
+    <g transform="translate(596 210) rotate(90)"><path d="M11 -9V9M17 -9V9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <g transform="translate(596 275) rotate(-90)"><path d="M0 -9L15 0 0 9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="22" cy="0" r="5" fill="#f5f8fc" stroke="#50677d" stroke-width="2.2"/></g>
+    </g>
+    <g><title>submission → submission_test_result</title>
+    <path d="M699 210V243H800V382H836" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/>
+    <g transform="translate(699 210) rotate(90)"><path d="M11 -9V9M17 -9V9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <g transform="translate(836 382) rotate(180)"><path d="M0 -9L15 0 0 9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="22" cy="0" r="5" fill="#f5f8fc" stroke="#50677d" stroke-width="2.2"/></g>
+    </g>
+    <g><title>exercise_category → exercise_category_mapping</title>
+    <path d="M356 596H428" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/>
+    <g transform="translate(356 596) rotate(0)"><path d="M11 -9V9M17 -9V9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <g transform="translate(428 596) rotate(180)"><path d="M0 -9L15 0 0 9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="22" cy="0" r="5" fill="#f5f8fc" stroke="#50677d" stroke-width="2.2"/></g>
+    </g>
+    <text x="845" y="499" font-size="19" fill="#50677d" font-weight="600" text-anchor="start">PK   기본 키</text>
+    <text x="1000" y="499" font-size="19" fill="#50677d" font-weight="600" text-anchor="start">FK   외래 키</text>
+    <text x="845" y="540" font-size="19" fill="#50677d" font-weight="600" text-anchor="start">UK   과제 ID와 버전의 복합 유일 키</text>
+    <g><title>관계 표기 예시</title>
+    <path d="M846 577H932" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/>
+    <g transform="translate(846 577) rotate(0)"><path d="M11 -9V9M17 -9V9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <g transform="translate(932 577) rotate(180)"><path d="M0 -9L15 0 0 9" fill="none" stroke="#50677d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="22" cy="0" r="5" fill="#f5f8fc" stroke="#50677d" stroke-width="2.2"/></g>
+    </g>
+    <text x="952" y="584" font-size="19" fill="#50677d" font-weight="600" text-anchor="start">1 대 0개 이상</text>
+  </g>
+</svg>

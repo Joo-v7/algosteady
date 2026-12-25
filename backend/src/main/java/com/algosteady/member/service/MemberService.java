@@ -32,7 +32,7 @@ public class MemberService {
         Member member = memberRepository.findByIdForUpdate(memberId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "다시 로그인해 주세요."));
 
-        // 외래 키의 삭제 연쇄로 본인 기록만 원자적으로 삭제
+        // 회원 삭제 시 외래 키 설정에 따라 제출과 학습 기록도 함께 삭제
         memberRepository.delete(member);
         memberRepository.flush();
     }

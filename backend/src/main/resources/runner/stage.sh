@@ -13,6 +13,10 @@ printf '%s' "$pid" > /work/timeout.pid
 wait "$pid" 2>/dev/null
 code=$?
 end=$(date +%s%N)
+
+# timeout은 코어 덤프도 기록하므로 KILL 종료 코드(128 + 9)와 진단 출력을 함께 확인
 timed_out=0
-if test -s /work/timeout-error; then timed_out=1; fi
+if [ "$code" -eq 137 ] && [ -s /work/timeout-error ]; then
+    timed_out=1
+fi
 printf '%s %s %s' "$code" "$((end-start))" "$timed_out" > /work/result

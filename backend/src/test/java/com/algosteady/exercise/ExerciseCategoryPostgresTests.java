@@ -3,19 +3,15 @@ package com.algosteady.exercise;
 import com.algosteady.exercise.domain.ExerciseCategory;
 import com.algosteady.exercise.repository.ExerciseCategoryRepository;
 import com.algosteady.exercise.repository.ExerciseContentRepository;
-import com.algosteady.judging.service.ExecutionWorker;
+import com.algosteady.support.PostgresTest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,13 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Joo
  * @since 2026.10
  */
-@SpringBootTest
-@Transactional
-@EnabledIfSystemProperty(named = "algosteady.postgres.tests", matches = "true")
+@PostgresTest
 class ExerciseCategoryPostgresTests {
-
-    @MockitoBean
-    private ExecutionWorker executionWorker;
 
     @Autowired
     private WebApplicationContext context;

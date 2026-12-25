@@ -24,12 +24,13 @@ public record ExecutionRequest(
         Objects.requireNonNull(code, "code");
         Objects.requireNonNull(harness, "harness");
         tests = List.copyOf(tests);
-        Set<String> testIds = new HashSet<>();
 
+        Set<String> testIds = new HashSet<>();
         for (TestInput test : tests) {
-            if (!testIds.add(test.id())) {
+            if (testIds.contains(test.id())) {
                 throw new IllegalArgumentException("테스트 ID가 중복됩니다: " + test.id());
             }
+            testIds.add(test.id());
         }
     }
 }

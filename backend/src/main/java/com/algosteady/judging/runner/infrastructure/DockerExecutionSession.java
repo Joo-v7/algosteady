@@ -28,13 +28,9 @@ import java.util.stream.Stream;
 public class DockerExecutionSession implements AutoCloseable {
 
     private final String containerName;
-
     private final Path workspace;
-
     private final LanguageSpec language;
-
     private final RunnerProperties runnerProperties;
-
     private final ProcessExecutor processExecutor;
 
     private ProcessExecutor.Result startupResult;
@@ -74,10 +70,10 @@ public class DockerExecutionSession implements AutoCloseable {
             return new PreparationResult(PreparationResult.Status.ENVIRONMENT_ERROR,
                     startupResult.stdout(), startupResult.stderr(), null, startupResult.diagnostic());
         }
+
         StageResult stageResult = runCommand(language.getPreparationCommand(), runnerProperties.preparationTimeout());
         PreparationResult.Status preparationStatus = switch (stageResult.status()) {
-            case COMPLETED -> stageResult.exitCode() == 0
-                    ? PreparationResult.Status.SUCCEEDED : PreparationResult.Status.FAILED;
+            case COMPLETED -> stageResult.exitCode() == 0 ? PreparationResult.Status.SUCCEEDED : PreparationResult.Status.FAILED;
             case TIME_LIMIT_EXCEEDED -> PreparationResult.Status.TIME_LIMIT_EXCEEDED;
             case OUTPUT_LIMIT_EXCEEDED -> PreparationResult.Status.OUTPUT_LIMIT_EXCEEDED;
             case ENVIRONMENT_ERROR -> PreparationResult.Status.ENVIRONMENT_ERROR;
@@ -110,13 +106,15 @@ public class DockerExecutionSession implements AutoCloseable {
         List<String> dockerArguments = new ArrayList<>(List.of("docker", "exec", "-i", containerName, "sh", "/input/stage.sh",
                 Double.toString(timeout.toNanos() / 1_000_000_000.0)));
         dockerArguments.addAll(executionCommand);
+
         ProcessExecutor.Result commandResult = processExecutor.execute(dockerArguments, workspace.resolve("input.txt"),
                 timeout.plus(runnerProperties.dockerTimeout()), runnerProperties.outputLimitBytes(), this::stopCommand);
 
         if (commandResult.status() == ProcessExecutor.Status.RESPONSE_TIMEOUT) {
             return createEnvironmentError(commandResult, "Docker 실행 응답 시간이 초과되었습니다.");
         }
-        // 사용자 프로그램의 종료 정보와 Docker CLI 종료 정보 구분
+
+        // Docker CLI 종료 코드와 별개로 stage.sh가 기록한 프로그램 결과를 읽음
         ProcessExecutor.Result metadataResult = executeDockerCommand(List.of("docker", "exec", containerName, "cat", "/work/result"));
 
         if (!metadataResult.succeeded() || commandResult.exitCode() != 0) {
@@ -124,7 +122,6 @@ public class DockerExecutionSession implements AutoCloseable {
         }
 
         String[] metadataFields = metadataResult.stdout().trim().split("\\s+");
-
         try {
             if (metadataFields.length != 3) {
                 throw new IllegalArgumentException("실행 결과 형식 오류");
@@ -133,7 +130,8 @@ public class DockerExecutionSession implements AutoCloseable {
             int exitCode = Integer.parseInt(metadataFields[0]);
             long elapsedNanos = Long.parseLong(metadataFields[1]);
 
-            if (elapsedNanos < 0 || !(metadataFields[2].equals("0") || metadataFields[2].equals("1"))) {
+            String timeoutFlag = metadataFields[2];
+            if (elapsedNanos < 0 || (!timeoutFlag.equals("0") && !timeoutFlag.equals("1"))) {
                 throw new IllegalArgumentException("실행 결과 값 오류");
             }
 
@@ -142,7 +140,7 @@ public class DockerExecutionSession implements AutoCloseable {
                         commandResult.stderr(), exitCode, elapsedNanos, "출력 제한을 초과했습니다.");
             }
 
-            if (metadataFields[2].equals("1")) {
+            if (timeoutFlag.equals("1")) {
                 return new StageResult(TestExecutionResult.Status.TIME_LIMIT_EXCEEDED, commandResult.stdout(),
                         commandResult.stderr(), exitCode, elapsedNanos, "실행 시간 제한을 초과했습니다.");
             }
@@ -195,7 +193,8 @@ public class DockerExecutionSession implements AutoCloseable {
             return;
         }
         closed = true;
-        // 자원 정리 중 중단 상태 임시 해제 및 정리 후 복원
+
+        // 정리 명령이 곧바로 중단되지 않도록 인터럽트 상태를 잠시 해제
         boolean interrupted = Thread.interrupted();
         Exception cleanupFailure = null;
 
@@ -210,6 +209,8 @@ public class DockerExecutionSession implements AutoCloseable {
         } catch (IOException | InterruptedException exception) {
             cleanupFailure = exception;
         }
+
+        // 컨테이너 삭제 실패와 무관하게 임시 파일 정리
         try (Stream<Path> paths = Files.walk(workspace)) {
             for (Path path : paths
                     .sorted(Comparator.reverseOrder())

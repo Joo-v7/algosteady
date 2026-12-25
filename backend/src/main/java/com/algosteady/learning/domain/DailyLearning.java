@@ -26,6 +26,7 @@ import java.util.List;
 public class DailyLearning {
 
     private static final ZoneId LEARNING_ZONE = ZoneId.of("Asia/Seoul");
+    private static final int START_HOUR = 6;
 
     @Id
     private LocalDate learningDate;
@@ -42,7 +43,11 @@ public class DailyLearning {
      * @return 해당 시각의 학습 날짜
      */
     public static LocalDate learningDateAt(Instant instant) {
-        return instant.atZone(LEARNING_ZONE).minusHours(6).toLocalDate();
+        return instant.atZone(LEARNING_ZONE).minusHours(START_HOUR).toLocalDate();
+    }
+
+    public static Instant startOfLearningDate(LocalDate date) {
+        return date.atTime(START_HOUR, 0).atZone(LEARNING_ZONE).toInstant();
     }
 
     /**
@@ -52,11 +57,17 @@ public class DailyLearning {
      * @return 선택한 과제 ID
      */
     public static String selectExerciseId(LocalDate date, List<String> exerciseIds) {
-        List<String> sorted = exerciseIds.stream().sorted().toList();
+        // 과제 표시 순서가 바뀌어도 같은 날짜의 추천을 유지
+        List<String> sorted = exerciseIds.stream()
+                .sorted()
+                .toList();
+
+        // 날짜 문자열의 FNV-1a 해시로 과제 위치 결정
         int hash = 0x811c9dc5;
         for (char character : date.toString().toCharArray()) {
             hash = (hash ^ character) * 0x01000193;
         }
+
         return sorted.get(Integer.remainderUnsigned(hash, sorted.size()));
     }
 }

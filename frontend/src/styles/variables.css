@@ -1,0 +1,51 @@
+:root {
+    /* 기본 화면과 텍스트 */
+    --color-ink: #203449;
+    --color-text: #354b60;
+    --color-muted: #576d82;
+    --color-surface: #fff;
+    --color-canvas: #f5f7fa;
+    --color-subtle: #edf2f7;
+    --color-line: #dce4ec;
+    --color-outline: #bbcbd9;
+
+    /* 주요 동작과 현재 위치 */
+    --color-primary: #3266ad;
+    --color-primary-hover: #27538e;
+    --color-tint: #eaf2ff;
+    --color-feature-border: #b9d1ee;
+    --color-feature-tag: rgb(32 52 73 / 6.5%);
+    --color-highlight: #cee2fc;
+    --color-connector: #92b1d2;
+
+    /* 채점 결과와 시각화 */
+    --color-success: #207453;
+    --color-success-fill: #33855e;
+    --color-success-bg: #e6f4ed;
+    --color-danger: #b94040;
+    --color-danger-bg: #fceced;
+    --color-inspecting: #d88a29;
+
+    --radius-control: 6px;
+    --radius-panel: 12px;
+    --gap-panel: 20px;
+    --panel-padding: 26px;
+    --header-height: 72px;
+    --page-width: 1280px;
+    --page-gutter: 44px;
+}
+
+@media (max-width: 1000px) {
+    :root {
+        --page-gutter: 24px;
+    }
+}
+
+@media (max-width: 760px) {
+    :root {
+        --header-height: 62px;
+        --page-gutter: 16px;
+        --panel-padding: 18px;
+        --gap-panel: 16px;
+    }
+}

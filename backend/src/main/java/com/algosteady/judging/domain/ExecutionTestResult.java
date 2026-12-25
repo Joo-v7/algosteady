@@ -21,13 +21,13 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(name = "execution_test_result")
+@Table(name = "submission_test_result")
 public class ExecutionTestResult {
 
     @Id
     private UUID id;
 
-    @Column(nullable = false)
+    @Column(name = "submission_id", nullable = false)
     private UUID jobId;
 
     @Column(nullable = false)

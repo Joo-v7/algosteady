@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { getExercisePresentation } from '../src/exercisePresentation.ts'
+import { getExercisePresentation } from '../src/presentation/exercisePresentation.ts'
 
 const directory = new URL('../../content/', import.meta.url)
 for (const entry of readdirSync(directory, { withFileTypes: true }).filter(entry => entry.isDirectory())) {

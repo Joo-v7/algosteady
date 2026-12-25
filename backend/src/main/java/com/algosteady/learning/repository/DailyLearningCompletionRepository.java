@@ -45,7 +45,7 @@ public interface DailyLearningCompletionRepository extends JpaRepository<DailyLe
      */
     @Modifying(flushAutomatically = true)
     @Query(value = """
-            INSERT INTO daily_learning_completion (member_id, learning_date, job_id, completed_at)
+            INSERT INTO daily_learning_completion (member_id, learning_date, submission_id, completed_at)
             VALUES (:memberId, :learningDate, :jobId, :completedAt)
             ON CONFLICT (member_id, learning_date) DO NOTHING
             """, nativeQuery = true)

@@ -1,4 +1,4 @@
-import { requestApi } from './exercises'
+import { requestApi } from './client.ts'
 import type { Job } from './runs'
 
 export interface SubmissionRequest {
@@ -20,6 +20,8 @@ export function createSubmission(request: SubmissionRequest, signal: AbortSignal
     })
 }
 
+type SubmissionStatus = Extract<Job['status'], 'COMPLETED' | 'FAILED'>
+
 export interface SubmissionSummary {
     submissionId: string
     exerciseId: string
@@ -28,7 +30,7 @@ export interface SubmissionSummary {
     submittedAt: string
     job: {
         jobId: string
-        status: Job['status']
+        status: SubmissionStatus
         passedCriteria: number
         totalCriteria: number
     }
@@ -49,11 +51,11 @@ export interface SubmissionDetails {
     language: string
     code: string
     submittedAt: string
-    job: Job
+    job: Job & { status: SubmissionStatus }
 }
 
-export function getSubmissions(exerciseId: string, page: string, signal: AbortSignal, language = 'c') {
-    return requestApi<SubmissionPage>(`/api/submissions?exerciseId=${encodeURIComponent(exerciseId)}&language=${encodeURIComponent(language)}&page=${encodeURIComponent(page)}`, { signal })
+export function getSubmissions(exerciseId: string, page: number, signal: AbortSignal, language = 'c') {
+    return requestApi<SubmissionPage>(`/api/submissions?exerciseId=${encodeURIComponent(exerciseId)}&language=${encodeURIComponent(language)}&page=${page}`, { signal })
 }
 
 export function getSubmission(id: string, signal: AbortSignal) {

@@ -37,7 +37,7 @@ class DockerContainerManagerTests {
 
     private final ProcessExecutor processExecutor = mock(ProcessExecutor.class);
     private final RunnerProperties runnerProperties = new RunnerProperties(Map.of("c", "test-image"),
-            Duration.ofSeconds(30), Duration.ofSeconds(2), Duration.ofSeconds(10), 1048576, 1, "512m", 128);
+            Duration.ofSeconds(30), Duration.ofSeconds(2), Duration.ofSeconds(10), 1048576, 1, "512m", 128, 2, 20, Duration.ofSeconds(5));
     private final DockerContainerManager dockerContainerManager = new DockerContainerManager(processExecutor, runnerProperties);
     private final ExecutionRequest request = new ExecutionRequest(LanguageSpec.C, "code", "harness", List.of());
 
@@ -57,6 +57,9 @@ class DockerContainerManagerTests {
             assertEquals(List.of("docker", "create"), create.subList(0, 2));
             assertTrue(create.containsAll(List.of("--network", "none", "--read-only", "--cap-drop", "ALL",
                     "--security-opt", "no-new-privileges", "--memory", "512m", "--pids-limit", "128")));
+            String containerName = create.get(create.indexOf("--name") + 1);
+            assertTrue(containerName.startsWith(dockerContainerManager.getResourcePrefix()));
+            assertEquals(workspace(create).getFileName().toString(), containerName);
             assertTrue(Files.exists(workspace(create)));
         }
 

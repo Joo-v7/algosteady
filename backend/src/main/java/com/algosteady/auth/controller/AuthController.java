@@ -88,14 +88,10 @@ public class AuthController {
     public void withdraw(@AuthenticationPrincipal OAuth2User principal, Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         memberService.withdraw(UUID.fromString(principal.getName()));
 
-        // 프로필 갱신 전후의 인증 객체를 포함한 본인 세션 전체 만료
-        for (Object registered : sessionRegistry.getAllPrincipals()) {
-            if (registered instanceof OAuth2User user && user.getName().equals(principal.getName())) {
-                for (SessionInformation session : sessionRegistry.getAllSessions(registered, false)) {
-                    session.expireNow();
-                }
-            }
+        for (SessionInformation session : sessionRegistry.getAllSessions(principal, false)) {
+            session.expireNow();
         }
+
         new SecurityContextLogoutHandler().logout(request, response, authentication);
         new CookieClearingLogoutHandler(sessionCookieName).logout(request, response, authentication);
     }

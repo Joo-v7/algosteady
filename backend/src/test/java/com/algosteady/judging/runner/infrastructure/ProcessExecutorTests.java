@@ -29,6 +29,7 @@ class ProcessExecutorTests {
     void collectsInputBothStreamsAndNonzeroExitCode(@TempDir Path work) throws Exception {
         // given
         Path input = Files.writeString(work.resolve("input"), "입력\n");
+
         // when
         ProcessExecutor.Result result = processExecutor.execute(List.of("sh", "-c", "cat; printf 'error' >&2; exit 7"),
                 input, Duration.ofSeconds(2), 1024, () -> {});
@@ -41,9 +42,22 @@ class ProcessExecutorTests {
     }
 
     @Test
+    @DisplayName("널 문자와 잘못된 UTF-8 바이트는 출력에서 사라지지 않고 한 바이트로 대체됩니다.")
+    void preservesInvalidOutputWithinByteLimit() throws Exception {
+        // when
+        ProcessExecutor.Result result = processExecutor.execute(
+                List.of("sh", "-c", "printf '42\\000'; printf '\\377' >&2"),
+                null, Duration.ofSeconds(2), 4, () -> {});
+
+        // then
+        assertEquals(ProcessExecutor.Status.COMPLETED, result.status());
+        assertEquals("42?", result.stdout());
+        assertEquals("?", result.stderr());
+    }
+
+    @Test
     @DisplayName("출력 제한에서 잘린 UTF-8 문자가 출력 크기를 늘리지 않습니다.")
     void limitsCombinedOutputWithoutExpandingTruncatedUtf8() throws Exception {
-        // given
         // when
         ProcessExecutor.Result result = processExecutor.execute(List.of("sh", "-c",
                         "i=0; while [ $i -lt 5000 ]; do printf '가나다'; printf '라마바' >&2; i=$((i+1)); done"),
@@ -59,6 +73,7 @@ class ProcessExecutorTests {
     void responseTimeoutInvokesTerminationOnce() throws Exception {
         // given
         AtomicInteger calls = new AtomicInteger();
+
         // when
         ProcessExecutor.Result result = processExecutor.execute(List.of("sh", "-c", "exec sleep 5"), null,
                 Duration.ofMillis(200), 1024, calls::incrementAndGet);

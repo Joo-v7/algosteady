@@ -1,0 +1,203 @@
+/* 완전 탐색의 후보·선택 경로 */
+.simulation[data-category="exhaustive"] {
+    grid-template-columns: 1fr;
+}
+
+.exhaustive-diagram {
+    min-width: 0;
+}
+
+.exhaustive-diagram p {
+    color: var(--color-muted);
+    font-size: 12px;
+    margin: 12px 0;
+}
+
+.exhaustive-values,
+.exhaustive-path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+}
+
+.exhaustive-value,
+.exhaustive-path li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    min-height: 48px;
+    padding: 8px;
+    border: 1px solid var(--color-line);
+    border-radius: 5px;
+    background: var(--color-canvas);
+}
+
+.exhaustive-value[data-selected="true"] {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+}
+
+.exhaustive-value[data-active="true"] {
+    color: var(--color-primary);
+    background: var(--color-tint);
+    border-color: var(--color-connector);
+}
+
+.exhaustive-path li {
+    flex-direction: column;
+    gap: 4px;
+}
+
+.exhaustive-path small {
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+/* N-Queen의 배치·충돌·가지치기 */
+.simulation[data-category="backtracking"] {
+    grid-template-columns: 1fr;
+}
+
+.nqueen-diagram {
+    min-width: 0;
+}
+
+.nqueen-scroll {
+    overflow-x: auto;
+}
+
+.nqueen-board {
+    margin: 0 auto;
+    border-collapse: collapse;
+    text-align: center;
+}
+
+.nqueen-board th {
+    padding: 8px;
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.nqueen-board td {
+    min-width: 44px;
+    height: 44px;
+    border: 1px solid var(--color-line);
+    background: var(--color-canvas);
+    font-size: 26px;
+    line-height: 1;
+}
+
+.nqueen-board td[data-dark="true"] {
+    background: var(--color-subtle);
+}
+
+.nqueen-board td[data-queen="true"] {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+}
+
+.nqueen-board td[data-candidate="true"] {
+    color: var(--color-primary);
+    background: var(--color-tint);
+}
+
+.nqueen-board td[data-conflict="true"],
+.nqueen-board td[data-safe="false"] {
+    color: var(--color-danger);
+    background: var(--color-danger-bg);
+}
+
+.nqueen-diagram p {
+    margin: 12px 0;
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.nqueen-columns {
+    overflow-wrap: anywhere;
+    font-family: monospace;
+}
+
+/* 그리디 활동 선택의 시간 구간과 판정 */
+.simulation[data-category="greedy"] {
+    grid-template-columns: 1fr;
+}
+
+.activity-diagram {
+    min-width: 0;
+}
+
+.activity-diagram p,
+.activity-axis {
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.activity-axis {
+    display: flex;
+    justify-content: space-between;
+}
+
+.activity-list {
+    display: grid;
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+}
+
+.activity-list li {
+    padding: 10px;
+    border: 1px solid var(--color-line);
+    border-radius: 5px;
+}
+
+.activity-list li[data-active="true"] {
+    border-color: var(--color-primary);
+}
+
+.activity-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+}
+
+.activity-heading > span {
+    margin-left: auto;
+    color: var(--color-muted);
+}
+
+.activity-track {
+    position: relative;
+    height: 12px;
+    margin-top: 8px;
+    background: var(--color-canvas);
+    border-radius: 3px;
+}
+
+.activity-track > span {
+    position: absolute;
+    height: 100%;
+    background: var(--color-connector);
+    border-radius: 3px;
+}
+
+.activity-list li[data-status="selected"] .activity-track > span {
+    background: var(--color-success-fill);
+}
+
+.activity-list li[data-status="skipped"] .activity-track > span {
+    background: var(--color-danger);
+}
+
+.activity-selected {
+    overflow-wrap: anywhere;
+}

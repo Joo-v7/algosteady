@@ -1,0 +1,161 @@
+.sort-array {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 10px 2px;
+}
+
+.sort-slot {
+    display: flex;
+    flex: 0 0 64px;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 6px;
+    border: 2px solid var(--color-line);
+    border-radius: 10px;
+}
+
+.sort-slot[data-sorted="true"] {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.sort-slot[data-active="true"] {
+    border-color: var(--color-primary);
+}
+
+.sort-legend {
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.search-array {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 8px 0;
+}
+
+.search-slot {
+    display: flex;
+    flex: 0 0 92px;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 4px;
+    border: 1px solid var(--color-highlight);
+    border-radius: var(--radius-control);
+}
+
+.search-slot small,
+.search-slot span {
+    color: var(--color-text);
+    font-size: 12px;
+}
+
+.search-slot[data-in-range="false"] {
+    opacity: 0.4;
+}
+
+.search-slot[data-middle="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-tint);
+}
+
+.search-slot[data-found="true"] {
+    border-color: var(--color-success-fill);
+    background: var(--color-success-bg);
+}
+
+/* 문자열 비교·토큰과 트라이 학습 */
+.string-diagram,
+.trie-diagram {
+    min-width: 0;
+}
+
+.simulation[data-category="string"],
+.simulation[data-category="trie"] {
+    grid-template-columns: 1fr;
+}
+
+.string-scroll {
+    overflow-x: auto;
+    padding-bottom: 12px;
+}
+
+.string-label {
+    margin: 12px 0 8px;
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.string-row {
+    display: flex;
+    width: max-content;
+    min-height: 60px;
+}
+
+.string-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    border: 1px solid var(--color-line);
+    background: var(--color-canvas);
+}
+
+.string-cell small {
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.string-cell[data-active="true"] {
+    background: var(--color-tint);
+    border-color: var(--color-connector);
+}
+
+.string-tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.string-tokens li,
+.string-result {
+    padding: 12px;
+    background: var(--color-canvas);
+    border-radius: 5px;
+    overflow-wrap: anywhere;
+}
+
+.string-tokens small {
+    margin-right: 8px;
+    color: var(--color-muted);
+}
+
+.trie-diagram .tree-diagram svg {
+    min-width: 280px;
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+.trie-diagram .trie-terminal {
+    fill: none;
+    stroke-width: 1.5px;
+}
+
+.trie-words {
+    overflow-wrap: anywhere;
+}
+
+.trie-diagram > p {
+    margin: 12px 0;
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}

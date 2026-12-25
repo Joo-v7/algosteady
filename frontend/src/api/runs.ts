@@ -1,5 +1,5 @@
-import { requestApi } from './exercises'
-import type { ExpectedOutput } from './exercises'
+import { requestApi } from './client.ts'
+import type { ExpectedOutput } from './exercises.ts'
 
 export interface RunRequest {
     exerciseId: string
@@ -9,11 +9,16 @@ export interface RunRequest {
     exampleId: string
 }
 
-export interface Job {
+// 제출에만 작업 ID가 있고 예제 결과는 화면을 떠나면 사라진다.
+export interface Job extends ExecutionResult {
     jobId: string
     exerciseId: string
     exerciseTitle: string
     contentVersion: string
+    kind: 'GRADING'
+}
+
+export interface ExecutionResult {
     language: string
     code: string
     exampleId: string | null
@@ -54,8 +59,13 @@ export interface Job {
     message: string | null
 }
 
+export interface RunResponse {
+    preparation: NonNullable<ExecutionResult['preparation']>
+    test: ExecutionResult['tests'][number]
+}
+
 export function createRun(request: RunRequest, signal: AbortSignal) {
-    return requestApi<{ jobId: string }>('/api/runs', {
+    return requestApi<RunResponse>('/api/runs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),

@@ -36,7 +36,7 @@
 | `exerciseId` | 공통 API에서 조회하거나 실행할 실습 선택 |
 | `language` | 실습의 `languages` 배열에 있는 `c` 또는 `python` 선택 |
 | `jobId` | 작업 조회에 사용하는 UUID |
-| `submissionId` | 제출 상세 조회에 사용하는 UUID로 [같은 제출의 작업 ID와 동일](architecture.md#제출-id와-작업-id가-같은-이유) |
+| `submissionId` | 제출 상세 조회에 사용하는 UUID로 [같은 제출의 작업 ID와 동일](architecture.md#제출-id와-작업-id) |
 
 ## 인증과 변경 요청
 
@@ -44,7 +44,7 @@
 
 1. `GET /auth/providers`로 제공자의 `id`, `name`, `authorizationUrl`을 조회한다.
 2. 브라우저를 `authorizationUrl`이 가리키는 `/oauth2/authorization/{registrationId}`로 이동한다.
-3. `/login/oauth2/code/{registrationId}`에서 콜백을 받으면 성공 시 홈으로, 실패하거나 취소하면 `/login?error=oauth`로 이동한다.
+3. `/login/oauth2/code/{registrationId}`에서 콜백을 받으면 성공 시 `/exercises`로, 실패하거나 취소하면 `/login?error=oauth`로 이동한다.
 
 두 OAuth 경로는 사이트 루트에서 시작하므로 앞에 `/api`를 붙이지 않는다.
 
@@ -76,7 +76,7 @@
 
 아래 필드는 모두 필수이며 빈 문자열이나 공백만 있는 값은 허용하지 않는다.
 
-코드에 실제 널 문자(U+0000)가 들어 있거나 유니코드 문자 쌍이 깨졌다면 대기열에 넣기 전에 HTTP 400을 반환한다.
+코드에 NUL 문자(`U+0000`)나 짝이 맞지 않는 UTF-16 서로게이트가 있으면 공용 큐에 넣기 전에 HTTP 400을 반환한다.
 
 C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는 그대로 실행할 수 있다.
 
@@ -149,7 +149,8 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 ### 콘텐츠 공개 범위
 
 - **목록·상세** — 실습별 최신 등록 버전 사용
-- **상세에서 제외** — 기준 코드, 호출 코드, 비공개 테스트
+- **학습 상세에서 제외** — 기준 코드, 호출 코드, 공개 예제 외의 테스트 케이스
+- **제출 후 공개 범위** — 본인의 채점 결과에서 처리된 테스트별 입력, 기대 출력, 실제 출력 확인 가능
 - **공개 예제** — `publicExamples`의 각 항목에 `id`, `description`, `input`, `expected` 포함
 - **기준 코드** — 요청한 `contentVersion`에 해당하는 코드 반환
 
@@ -173,7 +174,7 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 
 | 필드 | 의미 |
 | --- | --- |
-| `preparation` | 준비 상태, 표준 출력, 오류 출력, 종료 코드, 메시지 |
+| `preparation` | 컴파일·문법 검사 결과인 `status`, `stdout`, `stderr`, `exitCode`, `message` |
 | `test` | 아래 `tests[]`의 한 항목과 같은 형식의 예제 결과와 통과 여부 |
 
 - **성공·오답·컴파일 실패** — HTTP 200으로 응답하며 준비에 실패하면 `test.actual.status`는 `NOT_EXECUTED`
@@ -227,6 +228,8 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 | `actual` | `testId`, `status`, `stdout`, `stderr`, `exitCode`, `executionTimeNanos`, `message` |
 | `criteria[]` | `criterionId`, `title`, `description`, `status`, `totalTests`, `completedTests`, `passedTests` |
 
+- **준비 상태** — `SUCCEEDED`, `FAILED`, `TIME_LIMIT_EXCEEDED`, `OUTPUT_LIMIT_EXCEEDED`, `ENVIRONMENT_ERROR`
+- **테스트 실행 상태** — `COMPLETED`, `TIME_LIMIT_EXCEEDED`, `OUTPUT_LIMIT_EXCEEDED`, `ENVIRONMENT_ERROR`, `NOT_EXECUTED`
 - **실행 시간** — `executionTimeNanos`는 나노초 단위이며 미실행 테스트의 종료 코드와 시간은 `null`
 - **기준 상태** — `PENDING`, `RUNNING`, `PASSED`, `FAILED`, `UNAVAILABLE`
 - **통과 조건** — [실행 상태·출력·종료 코드 비교 방법](content.md#채점-기준) 참고
@@ -242,4 +245,4 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 | 403 | 접근 거부·CSRF 검증 실패 |
 | 404 | 없는 실습·콘텐츠 버전·작업·제출 또는 본인 소유가 아닌 제출·채점 작업 |
 | 500 | 예상하지 못한 서버 처리 오류 |
-| 503 | 공용 대기열이 가득 찬 경우, 예제 시작 대기 5초 초과 또는 예제 실행 환경 장애·중단 |
+| 503 | 공용 큐가 가득 찬 경우, 예제 시작 대기 5초 초과 또는 예제 실행 환경 장애·중단 |

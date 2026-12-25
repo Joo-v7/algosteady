@@ -1,8 +1,8 @@
 # AlgoSteady 아키텍처
 
-브라우저에서 공개 예제를 실행하면 Spring Boot가 Docker 실행 결과를 같은 요청에 반환한다.
+공개 예제를 실행하면 서버가 Docker 컨테이너에서 코드를 실행한 뒤 HTTP 응답으로 결과를 바로 돌려준다.
 
-공개 예제와 제출은 메모리 대기열과 작업자를 공유하며, 채점이 끝난 제출만 PostgreSQL에 저장한다.
+예제 실행과 제출은 같은 큐와 스레드 풀을 사용하며, PostgreSQL에는 채점이 끝난 제출만 저장한다.
 
 [저장소 구조](#저장소-구조) · [프론트엔드](#프론트엔드) · [백엔드 패키지](#백엔드-패키지) · [실행과 제출](#실행과-제출) · [데이터 모델](#데이터-모델) · [학습 기록](#학습-기록) · [로컬과 서버 구성](#로컬과-서버-구성) · [로그](#로그)
 
@@ -11,7 +11,7 @@
 | 경로 | 역할 | 빌드와 실행 |
 | --- | --- | --- |
 | [frontend/](../frontend/) | React 화면, Monaco 편집기, API 호출 | 로컬에서는 Vite로 실행하고 서버에서는 Nginx가 `dist/` 제공 |
-| [backend/](../backend/) | Java 21 기반 Spring Boot API와 실행 작업자 | Maven으로 실행 JAR 생성 |
+| [backend/](../backend/) | Java 21 기반 Spring Boot API와 채점 엔진 | Maven으로 실행 JAR 생성 |
 | [content/](../content/) | 과제 설명, 시각화 단계, 언어별 코드와 테스트 | Maven이 JAR에 포함하고 서버 시작 시 검증 후 DB에 등록 |
 | [runners/](../runners/) | C17과 Python 3.14 실행 이미지의 Dockerfile | 코드 실행을 담당하는 Docker 데몬에서 언어별 이미지 사전 빌드 |
 | [compose.yaml](../compose.yaml) | 로컬 개발용 DB | 개발 환경에서 PostgreSQL만 실행 |
@@ -19,7 +19,7 @@
 | [CI](../.github/workflows/ci.yml) | 브랜치와 이벤트에 따른 자동 검증 | 백엔드 테스트와 프론트엔드 검증·빌드를 병렬 실행 |
 | [docs/](./) | 설계와 데이터 형식 | [학습 목록](curriculum.md) · [API 명세](api.md) · [콘텐츠 작성 규격](content.md) |
 
-### 같은 과제를 두 언어로 제공하는 방법
+### 언어별 콘텐츠 구성
 
 [고정 배열 스택](../content/stack-array/)은 `exercise.json`에 공통 설명과 시각화 단계를 두고 `c/`와 `python/`에 시작 코드, 기준 코드, 호출 코드와 테스트를 나눠 둔다.
 
@@ -29,20 +29,21 @@
 
 ## 프론트엔드
 
-[App.tsx](../frontend/src/App.tsx)는 로그인 상태를 확인하고 URL에 맞는 페이지를 연결한다.
+[main.tsx](../frontend/src/main.tsx)에서 React 앱과 라우터를 초기화하고, [App.tsx](../frontend/src/App.tsx)에서 로그인 상태와 URL에 따라 페이지를 표시한다.
 
 홈 주소인 `/`로 접속하면 `/exercises`로 이동한다.
 
 | 위치 | 책임 |
 | --- | --- |
-| [pages/catalog](../frontend/src/pages/catalog/) | 오늘의 학습, 분류와 검색어 필터, URL 기반 페이지 이동 |
+| [pages/catalog](../frontend/src/pages/catalog/) | 오늘의 학습, 분류 필터, 과제명 검색, URL 기반 페이지네이션 |
 | [pages/exercise](../frontend/src/pages/exercise/) | 단계별 시각화, 언어 전환, 초안 관리, 예제 실행과 제출 상태 조회 |
 | [pages/submission](../frontend/src/pages/submission/) | 본인의 과제·언어별 제출 목록과 제출 당시 코드·결과 표시 |
 | [auth](../frontend/src/auth/) | 로그인 상태를 확인한 뒤 회원 전용 화면으로 연결 |
 | [api](../frontend/src/api/) | 요청·응답 타입과 API 호출, 변경 요청의 CSRF 토큰 처리 |
-| [components](../frontend/src/components/) · [presentation](../frontend/src/presentation/) | 헤더·페이지 이동·결과 패널과 날짜·상태 표시 규칙 |
+| [components](../frontend/src/components/) · [presentation](../frontend/src/presentation/) | 헤더·페이지네이션·결과 패널과 날짜·상태 표시 규칙 |
+| [styles](../frontend/src/styles/) | 공통 CSS 변수, 페이지별 스타일, 자료구조와 알고리즘 시각화 스타일 |
 
-학습과 실습 탭이 [작업 화면](../frontend/src/pages/exercise/ExerciseWorkspace.tsx)을 공유하므로 탭을 바꿔도 작성 중인 코드와 진행 중인 채점이 유지된다.
+[ExerciseWorkspace](../frontend/src/pages/exercise/ExerciseWorkspace.tsx)에서 두 탭의 상태를 함께 관리하므로 학습과 실습을 오갈 때도 작성 중인 코드와 진행 중인 채점이 유지된다.
 
 [코드 편집기](../frontend/src/pages/exercise/CodeEditor.tsx)는 실습 탭을 처음 열 때 불러온다.
 
@@ -51,21 +52,21 @@
 [com.algosteady](../backend/src/main/java/com/algosteady/) 아래에 기능별 패키지를 두고, 각 기능 안에서 요청 처리와 데이터 접근을 나눈다.
 
 - **Controller** — HTTP 요청 수신과 응답 반환
-- **Service** — 업무 처리와 트랜잭션 조율
+- **Service** — 비즈니스 로직과 트랜잭션 관리
 - **Repository** — DB 조회와 저장
 
 | 패키지 | 책임 |
 | --- | --- |
 | `exercise` | 콘텐츠 검증·버전별 등록, 분류·목록·상세·기준 코드 조회 |
 | `submission` | 로그인한 회원의 제출 접수, 본인 제출 목록과 상세 조회 |
-| `judging` | 공개 예제 직접 응답, 공용 대기열과 채점 상태 관리, 공통 판정과 채점 결과 저장·집계 |
-| `judging.runner` | Docker 컨테이너 생성, 컴파일·문법 검사, 실행·출력 수집과 자원 정리 |
+| `judging` | 예제 실행, 제출 채점, 진행 상태 관리, 결과 저장·집계 |
+| `judging.runner` | 공용 큐와 스레드 풀 관리, Docker 컨테이너 생성·정리, 코드 실행과 출력 수집 |
 | `learning` | 오늘의 학습 배정, 완료 기록, 학습 현황과 연간 달력 조회 |
 | `auth` | Google OAuth 로그인, 세션·CSRF, 현재 회원 조회·로그아웃·탈퇴 API |
 | `member` | 회원 등록, 프로필 갱신, 계정 삭제 |
 | `common` | 공통 오류 응답과 연결 종료 처리 |
 
-### 제출 ID와 작업 ID가 같은 이유
+### 제출 ID와 작업 ID
 
 접수 시 발급한 UUID로 처리 중에는 메모리에서 진행 상황을 조회하고, 저장 후에는 `submission`에서 같은 제출을 찾는다.
 
@@ -77,6 +78,8 @@
 
 ## 실행과 제출
 
+![예제 실행과 제출이 공용 큐와 스레드 풀을 거쳐 처리되는 과정](diagrams/judging.svg)
+
 | 동작 | 접근 | 실행 범위 | 응답 | DB 저장 |
 | --- | --- | --- | --- | --- |
 | `POST /api/runs` | 비회원도 가능 | 선택한 공개 예제 하나 | 200, 준비·실행 결과 | 없음 |
@@ -86,26 +89,31 @@
 sequenceDiagram
     participant UI as React
     participant API as Spring Boot
-    participant Pool as 공용 대기열과 작업자
+    participant Pool as Thread Pool
+    participant Worker as ExecutionWorker
     participant Docker
     participant DB as PostgreSQL
     UI->>API: 예제 실행 또는 제출
-    API->>Pool: 검증한 작업 접수
     alt 예제 실행
+        API->>Pool: 예제 실행 요청
         Pool->>Docker: 선택한 공개 예제 실행
         Docker-->>Pool: 예제 결과
         Pool-->>API: 준비와 실행 결과
         API-->>UI: 200 예제 결과
     else 제출
+        API->>Worker: 채점 요청
+        Worker->>Pool: 대기 상태 등록 후 작업 전달
         API-->>UI: 202 제출 ID와 작업 ID
-        Pool->>Docker: 전체 테스트 실행
+        Pool->>Worker: 채점 시작
+        Worker->>Docker: 전체 테스트 실행
         loop 채점 중
             UI->>API: 작업 ID로 진행 상황 조회
-            API->>Pool: 본인 작업의 메모리 상태 확인
+            API->>Worker: 본인 작업의 진행 상태 확인
+            Worker-->>API: 메모리에 보관한 상태와 테스트 결과
             API-->>UI: 대기 또는 채점 중
         end
-        Docker-->>Pool: 채점 종료
-        Pool->>DB: 제출 원본과 결과 저장
+        Docker-->>Worker: 채점 종료
+        Worker->>DB: GradingStore를 통해 제출 코드와 결과 저장
         UI->>API: 같은 작업 ID로 결과 조회
         API->>DB: 본인 제출 조회
         API-->>UI: 최종 결과
@@ -114,21 +122,23 @@ sequenceDiagram
 
 ### 동시 실행 제한
 
-[공용 작업자 풀](../backend/src/main/java/com/algosteady/judging/runner/service/ExecutionPool.java)은 먼저 들어온 작업부터 꺼내며, 작업자 한 명이 한 번에 컨테이너 한 개를 실행한다.
+[ExecutionPool](../backend/src/main/java/com/algosteady/judging/runner/service/ExecutionPool.java)은 `ThreadPoolExecutor`로 고정 크기의 스레드 풀을 구성하고, 대기 중인 요청은 `ArrayBlockingQueue`에 들어온 순서대로 처리한다.
 
-작업자가 두 명이면 예제 두 건, 제출 두 건 또는 예제와 제출 각 한 건을 동시에 처리할 수 있다.
+각 worker thread는 한 번에 컨테이너 하나를 실행한다.
+
+기본 설정에서는 요청 종류와 관계없이 최대 두 건을 동시에 처리할 수 있다.
 
 | `algosteady.runner` 설정 | 기본값 | 적용 범위 |
 | --- | --- | --- |
-| `worker-count` | 2 | 백엔드 한 대에서 동시에 처리하는 작업 수 |
-| `queue-capacity` | 20 | 실행 중인 작업을 제외한 대기 건수로, 가득 차면 추가 실행·제출 모두 503 반환 |
-| `execution-wait-timeout` | 5s | 예제가 실행을 시작할 때까지 기다리는 시간으로, 초과하면 큐에서 제거하고 503 반환 |
+| `worker-count` | 2 | 백엔드 인스턴스당 worker thread 수 |
+| `queue-capacity` | 20 | 최대 대기 건수 (포화 시 추가 요청에 HTTP 503 반환) |
+| `execution-wait-timeout` | 5s | 예제 실행 전 최대 대기 시간 (초과 시 실행을 취소하고 HTTP 503 반환) |
 
 제출에는 예제 대기 제한을 적용하지 않으며 컴파일과 테스트에는 별도 시간 제한을 적용한다.
 
 ### 작업 진행과 복구
 
-브라우저는 제출 ID와 함께 받은 작업 ID로 채점 진행 상황을 조회한다.
+브라우저는 제출 접수 시 받은 `jobId`로 채점 진행 상황을 조회한다.
 
 | 시점 | 처리 방식 |
 | --- | --- |
@@ -144,7 +154,7 @@ sequenceDiagram
 콘텐츠 조회와 결과 저장을 별도 트랜잭션으로 처리해 Docker 실행 중에는 DB 연결을 점유하지 않는다.
 
 1. [RunService](../backend/src/main/java/com/algosteady/judging/service/RunService.java) 또는 [ExecutionWorker](../backend/src/main/java/com/algosteady/judging/service/ExecutionWorker.java)가 접수 당시 콘텐츠 버전에서 테스트 입력을 선택한다.
-2. [실행기](../backend/src/main/java/com/algosteady/judging/runner/)가 작업당 컨테이너 하나를 만들고 입력 폴더를 `/input`에 읽기 전용으로 연결한다.
+2. [Docker Runner](../backend/src/main/java/com/algosteady/judging/runner/)가 작업당 컨테이너 하나를 만들고 입력 폴더를 `/input`에 읽기 전용으로 연결한다.
 3. [LanguageSpec](../backend/src/main/java/com/algosteady/judging/runner/language/LanguageSpec.java)에 따라 C는 GCC로 컴파일하고 Python은 문법을 검사한다.
 4. 준비가 끝나면 같은 컨테이너에서 테스트마다 새 프로세스를 시작한다.
 5. 예제와 제출에 [같은 판정 기준](content.md#채점-기준)을 적용하고 채점 진행 상황을 메모리에 반영한다.
@@ -156,6 +166,12 @@ sequenceDiagram
 - [DockerExecutionSession](../backend/src/main/java/com/algosteady/judging/runner/infrastructure/DockerExecutionSession.java)에서 네트워크를 차단하고 Docker에 자원 제한 요청
 
 ## 데이터 모델
+
+![회원, 제출, 콘텐츠, 일일 학습의 주요 키와 관계](diagrams/erd.svg)
+
+ERD에는 DB에 정의된 외래 키 관계만 표시했다.
+
+애플리케이션은 콘텐츠의 분류 코드로 학습 목록의 분류를 찾고, 과제 ID로 그날의 학습 과제를 조회한다.
 
 [초기 스키마](../backend/src/main/resources/db/migration/V1__init.sql)는 회원, 학습 콘텐츠, 제출, 일일 학습을 여덟 테이블로 관리한다.
 
@@ -204,7 +220,9 @@ sequenceDiagram
 | 오전 6시 | 새 학습일 시작 |
 | 오전 6시 1분 | 앞서 접수한 제출이 처음으로 전체 채점을 통과하면 전날의 학습 완료로 기록 |
 
-해당 날짜에 배정된 과제를 처음 통과하면 `judging`이 이벤트를 발행하고 `learning`이 같은 트랜잭션에서 완료 기록을 저장한다.
+모든 채점 기준을 통과하면 `judging`이 `GradingPassedEvent`를 발행한다.
+
+`learning`은 제출을 접수한 학습일의 배정 과제인지 확인하고, 첫 통과라면 제출을 저장하는 트랜잭션에서 완료 기록도 저장한다.
 
 - 이후 제출이 실패해도 최초 완료 기록 유지
 - 마이페이지에서 연속·누적 완료 일수와 연간 달력 표시
@@ -222,23 +240,16 @@ sequenceDiagram
 
 Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드로 전달한다.
 
-**[로컬 실행](../README.md#테스트와-로컬-실행) 준비**
+**[로컬 실행](development.md#로컬-실행) 준비**
 
 - 터미널이나 IntelliJ 실행 구성에 DB·OAuth 환경변수와 활성 프로필 지정
-- Windows에서는 실행기에 필요한 POSIX 파일 권한을 사용할 수 있도록 WSL2 등 Linux 환경에서 실행
+- Windows에서는 Docker Runner에 필요한 POSIX 파일 권한을 사용할 수 있도록 WSL2 등 Linux 환경에서 실행
 
 ### 서버의 요청 경로
 
-```mermaid
-flowchart TD
-    Browser["브라우저"] --> Nginx["호스트 Nginx"]
-    Nginx -->|화면·정적 파일| Dist["/var/www/algosteady/"]
-    Nginx -->|API·로그인| Port["호스트 127.0.0.1:9090"]
-    Port -->|포트 매핑| Backend["백엔드 컨테이너 9090"]
-    Backend -->|postgres:5432| DB[("PostgreSQL 컨테이너")]
-    Backend -->|Docker CLI와 소켓| Daemon["호스트의 Rootless Docker 데몬"]
-    Daemon -->|작업마다 생성| Runner["C 또는 Python 실행 컨테이너"]
-```
+![Nginx, Spring Boot, PostgreSQL과 Docker의 연결 구조](diagrams/architecture.svg)
+
+Nginx는 API와 OAuth 요청을 `127.0.0.1:9090`으로 전달하고, 백엔드는 전용 Rootless Docker 데몬에 작업별 실행 컨테이너 생성을 요청한다.
 
 [서버용 Compose](../deploy/compose.yaml)는 PostgreSQL이 연결을 받을 준비가 된 뒤 백엔드를 시작한다.
 

@@ -44,7 +44,7 @@ mkdir -p /home/algosteady/app/runner-work /home/algosteady/app/logs
 
 ### 2. 배포 파일 전송
 
-로컬 저장소 루트에서 [전체 검증과 프론트엔드 빌드](../README.md#테스트와-로컬-실행)를 마친 뒤 같은 소스에서 생성한 JAR와 `dist/`를 준비한다.
+로컬 저장소 루트에서 [백엔드 전체 검증](../docs/development.md#전체-검증)과 [프론트엔드 빌드](../docs/development.md#프론트엔드-검증)를 마친 뒤 같은 소스에서 생성한 JAR와 `dist/`를 준비한다.
 
 `backend/target/`에서 확장자가 `.jar`인 실행 파일을 `app.jar`로 전송하고 `.jar.original`은 제외한다.
 
@@ -85,6 +85,8 @@ nano .env
 `.env`의 `FRONTEND_URL`과 `nginx.conf`의 `server_name`에 있는 `algosteady.example.com`을 실제 도메인으로 교체한다.
 
 도메인 연결 전 내부망에서 확인할 때는 두 설정에 같은 서버 IP를 사용하고 `FRONTEND_URL`에만 `http://`를 붙인다.
+
+이 단계에서는 학습 목록과 공개 예제 실행까지 확인하고, 로그인과 제출은 [HTTPS 설정 후](#4-외부-공개-전-확인)에 검증한다.
 
 Compose가 운영 프로필을 `prod`로, DB 호스트를 `postgres`로 지정한다.
 
@@ -137,9 +139,9 @@ check_algosteady_api
 | 항목 | 확인할 내용 |
 | --- | --- |
 | 컨테이너 | `docker compose ps`에서 PostgreSQL 상태가 `healthy`이고 백엔드가 실행 중인지 확인 |
-| 백엔드 | 시작 로그에 오류가 없고 `127.0.0.1:9090/api/exercises`가 HTTP 200을 반환하는지 확인 |
+| 백엔드 | 시작 로그에 오류가 없고 `/api/exercises` 응답에 실제 과제 목록이 있는지 확인 |
 | DB | 호스트에 포트를 공개하지 않고 `algosteady_postgres_data` 볼륨에 데이터 보관 |
-| 실행기 | `docker compose exec backend docker version`에서 클라이언트와 전용 서버 버전이 함께 표시되는지 확인 |
+| Docker 연결 | `docker compose exec backend docker version`에서 Docker CLI와 AlgoSteady 전용 데몬의 버전이 모두 표시되는지 확인 |
 | 파일 로그 | 배포 디렉터리의 [`logs/backend/`](../docs/architecture.md#로그)에서 확인 |
 
 > **주의** `docker compose down -v`는 DB 볼륨도 삭제하므로 일반 배포에서 사용하지 않는다.
@@ -174,13 +176,14 @@ chmod -R u=rwX,go=rX /var/www/algosteady
 | 존재하지 않는 `/assets/` 파일 | HTTP 404 반환 |
 | `/api/exercises` | 백엔드가 학습 목록을 JSON으로 반환 |
 | 고정 배열 스택의 공개 예제 | C·Python 각각 기준 코드로 실행하면 통과하며 제출 기록은 늘어나지 않음 |
-| 로그인 후 제출 | 진행 상태가 갱신되고 종료 후 제출 목록과 상세에 같은 결과가 표시됨 |
 
 ### 4. 외부 공개 전 확인
 
 - **실행 제한** — 테스트 중 `docker stats --no-stream`과 실행 컨테이너 안의 `/sys/fs/cgroup/{cpu.max,memory.max,pids.max}`에서 CPU 1개 분량, 메모리 512 MiB, PID 128개 제한이 적용되는지 확인
-- **서비스 주소** — 도메인과 인증서를 연결하고 `FRONTEND_URL`을 `https://` 주소로 변경한 후 `docker compose up -d --no-deps backend`로 반영
-- **로그인** — [Google URI 규칙](https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation)에 따라 `https://algosteady.example.com/login/oauth2/code/google`의 도메인을 교체해 등록하고 로그인·로그아웃 확인
+- **HTTPS** — 실제 도메인을 서버에 연결하고 Nginx의 `server_name`과 인증서를 설정한 뒤 `sudo nginx -t && sudo systemctl reload nginx`로 반영
+- **서비스 주소** — `algosteady` 계정으로 `/home/algosteady/app/.env`의 `FRONTEND_URL`을 `https://` 주소로 변경한 후 같은 디렉터리에서 `docker compose up -d --no-deps backend` 실행
+- **Google 로그인** — [리디렉션 URI 규칙](https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation)에 따라 `https://algosteady.example.com/login/oauth2/code/google`의 도메인을 교체해 등록하고 로그인 후 `/exercises`로 돌아오는지 확인
+- **제출** — 로그인 상태에서 기준 코드를 제출하고 채점 결과가 제출 목록과 상세에 일치하는지 확인한 뒤 로그아웃
 - **네트워크** — 호스트 방화벽에서 웹 서비스에 필요한 포트만 허용하고 백엔드·DB 포트는 외부에 공개하지 않음
 
 ## 재배포
@@ -211,7 +214,9 @@ chmod -R u=rwX,go=rX /var/www/algosteady
 
 재배포 후 [컨테이너 상태](#실행-후-확인)와 [브라우저 응답](#3-브라우저에서-확인)을 다시 확인한다.
 
-`nginx.conf`도 변경했다면 관리자 계정에서 [사이트 설정](#1-관리자-계정에서-사이트-최초-등록)을 다시 복사하고 `sudo nginx -t`가 성공한 뒤 Nginx를 다시 불러온다.
+`nginx.conf`도 변경했다면 관리자 계정에서 기존 사이트 설정의 도메인과 HTTPS 설정을 유지한 채 변경분만 반영한다.
+
+기존 심볼릭 링크는 그대로 두고 `sudo nginx -t && sudo systemctl reload nginx`로 설정을 적용한다.
 
 ### 교체 실패 시
 

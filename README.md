@@ -1,232 +1,151 @@
-# AlgoSteady
+<p align="center">
+  <img src="frontend/public/algosteady-mark.svg" width="72" alt="">
+</p>
 
-자료구조와 알고리즘의 동작을 단계별로 살펴보고, 브라우저에서 직접 구현한 코드를 채점받는 웹 서비스입니다.
+<h1 align="center">AlgoSteady</h1>
 
-[14개 분류, 56개 과제](docs/curriculum.md)를 C17과 Python 3.14로 실습할 수 있습니다.
+<p align="center">
+  <strong>자료구조와 알고리즘을 직접 구현하고 채점받는 학습 웹 서비스</strong>
+</p>
 
-고정 배열 스택에서는 값을 넣고 꺼낼 때 `top`이 움직이는 과정을 살펴본 뒤, 직접 작성한 함수가 빈 스택과 가득 찬 스택에서도 올바르게 동작하는지 확인합니다.
+<p align="center">
+  <a href="docs/curriculum.md">학습 목록</a> ·
+  <a href="#시스템-아키텍처">아키텍처</a> ·
+  <a href="#주요-기능">주요 기능</a> ·
+  <a href="#주요-설계-결정">설계 결정</a> ·
+  <a href="docs/development.md">로컬 실행</a>
+</p>
 
-[주요 기능](#주요-기능) · [시스템 구조](#시스템-구조) · [저장소 구조](#저장소-구조) · [기술 스택](#기술-스택) · [테스트와 로컬 실행](#테스트와-로컬-실행) · [관련 문서](#관련-문서)
+## 프로젝트 소개
 
-## 주요 기능
+알고리즘을 다시 구현할 때마다 테스트 데이터를 만들고 빈 배열이나 중복 값도 올바르게 처리하는지 확인하는 데 시간이 많이 들었습니다.
 
-### 1. 오늘의 학습과 학습 목록
+AlgoSteady는 과제마다 시작 코드와 테스트 케이스를 제공합니다.
 
-- 한국 시간 오전 6시에 갱신되는 오늘의 과제
-- 분류와 과제 이름으로 실습 검색
+알고리즘의 동작을 단계별로 살펴보고 브라우저에서 함수를 구현하면, 어떤 입력에서 예상과 다른 결과가 나왔는지 확인할 수 있습니다.
 
-![오늘의 학습과 분류별 실습 검색 화면](docs/images/catalog.png)
+| 구분 | 내용 |
+| --- | --- |
+| 개발 형태 | 개인 프로젝트 · 기획, 학습 콘텐츠 제작, 프론트엔드 및 백엔드 개발 |
+| 개발 기간 | 2026.10 ~ 2026.12 |
+| 학습 범위 | [14개 분류 · 56개 과제](docs/curriculum.md) |
+| 실습 언어 | C17, Python 3.14 |
 
-### 2. 학습하기
-
-- 입력 예시에 따른 자료구조의 상태 변화와 알고리즘의 실행 과정 확인
-- 선택한 언어의 기준 코드 조회
-
-![학습 단계와 시각화](docs/images/study.png)
-
-### 3. 실습하기
-
-- 로그인 없이 코드 작성 및 공개 예제 실행
-- 브라우저에 언어별 초안 자동 저장
-- 예제의 기대 출력과 실제 출력 비교
-
-![코드 편집기와 실행 결과](docs/images/exercise.png)
-
-### 4. 제출 기록
-
-- 로그인 후 전체 테스트에 코드 제출
-- 과제와 언어별로 이전 제출 목록 조회
-- 제출 당시의 코드와 채점 기준별 통과 여부 확인
-
-![제출 기록](docs/images/submission.png)
-
-### 5. 마이페이지
-
-- 오늘의 학습 상태와 연속·누적 완료 일수 확인
-- 연간 달력에서 완료한 날짜를 선택해 처음 통과한 제출 코드 조회
-
-![마이페이지의 학습 현황과 연간 달력](docs/images/mypage.png)
-
-## 시스템 구조
-
-```mermaid
-flowchart LR
-    UI["React · Monaco Editor"] -->|예제 실행 또는 제출| API["Spring Boot API"]
-    API --> Queue["공용 메모리 대기열"]
-    Queue --> Pool["공용 작업자 2개"]
-    Pool -->|작업마다 생성·정리| Docker["C 또는 Python 컨테이너"]
-    Docker -->|실행 결과| Pool
-    Pool -->|예제 결과| API
-    API -->|예제 결과 또는 제출 ID| UI
-    Pool -->|채점 종료 후 제출과 결과 저장| DB[("PostgreSQL")]
-    API -->|제출 기록 조회| DB
-```
-
-### 주요 설계 결정
-
-| 설계 | 해결하려는 문제 | 구현 방식 |
-| --- | --- | --- |
-| [예제 실행](backend/src/main/java/com/algosteady/judging/service/RunService.java) | 코드 작성 중 공개 예제 하나를 바로 확인 | 코드와 결과를 DB에 남기지 않고 같은 요청에 결과 반환 |
-| [공용 메모리 대기열](backend/src/main/java/com/algosteady/judging/runner/service/ExecutionPool.java) | 서버 자원에 맞춰 동시 실행 수를 제한 | 두 작업자가 공용 대기열에서 순서대로 작업을 꺼내 한 번에 하나씩 실행 |
-| [제출 기록](backend/src/main/java/com/algosteady/judging/service/GradingStore.java) | 채점 진행 상황을 보여주고 성공과 실패 모두 보존 | 진행 중에는 메모리에서 조회하고 종료 후 제출 원본과 테스트 결과를 함께 저장 |
-| [작업별 Docker 컨테이너](backend/src/main/java/com/algosteady/judging/runner/infrastructure/DockerExecutionSession.java) | 사용자 코드의 자원 사용과 네트워크 접근 제한 | 네트워크를 차단하고 CPU·메모리 한도를 지정한 컨테이너에서 테스트마다 새 프로세스 실행 |
-| [실행과 판정 분리](backend/src/main/java/com/algosteady/judging/domain/TestVerdict.java) | C와 Python의 실행 결과를 같은 방식으로 판정 | 실행기가 수집한 출력과 종료 상태를 백엔드에서 기대값과 비교 |
-| [제출 당시 기준 보존](backend/src/main/java/com/algosteady/submission/service/SubmissionService.java) | 과제가 바뀐 뒤에도 이전 결과를 당시 기준으로 조회 | 작업 ID로 제출 코드와 결과를 연결하고 콘텐츠를 버전별로 저장 |
-
-[실행과 제출](docs/architecture.md#실행과-제출) · [데이터 모델](docs/architecture.md#데이터-모델) · [서버 요청 경로](docs/architecture.md#서버의-요청-경로)
-
-진행 중인 작업은 백엔드 한 대의 메모리에서 관리하므로 저장 전에 서버를 재시작하면 해당 제출이 사라질 수 있습니다.
-
-## 저장소 구조
-
-```text
-algosteady/
-├── .github/        GitHub Actions 테스트·빌드 워크플로
-├── frontend/       React 화면, 코드 편집기, API 호출
-├── backend/        Spring Boot API, 인증, 학습 기록, 실행·채점 처리
-├── content/        과제별 설명, 시각화 단계, 언어별 코드와 테스트
-├── runners/        C·Python 실행 환경을 만드는 Dockerfile
-├── deploy/         서버용 Compose, 백엔드 Dockerfile, Nginx 설정
-├── docs/           학습 목록, 설계, API, 콘텐츠 작성 규격
-├── compose.yaml    로컬 개발용 PostgreSQL
-└── .env.example    로컬 환경변수 양식
-```
-
-고정 배열 스택을 예로 들면 [과제 설명과 시각화 단계](content/stack-array/exercise.json)는 두 언어가 공유합니다.
-
-- [C](content/stack-array/c)와 [Python](content/stack-array/python) 폴더에 시작 코드, 기준 코드, 사용자 함수 호출 코드, 테스트를 각각 보관
-- 백엔드 빌드 시 `content/`를 JAR에 포함
-- 서버에서는 Nginx가 `frontend/dist/`를 제공하고 API 요청을 백엔드로 전달
+| 학습하기 · 탐색 범위의 변화 | 실습하기 · 코드 작성과 채점 결과 |
+| :---: | :---: |
+| [![이진 탐색 단계별 시각화](docs/images/study.png)](docs/images/study.png) | [![Python 코드 편집기와 채점 기준](docs/images/exercise.png)](docs/images/exercise.png) |
 
 ## 기술 스택
 
-| 영역 | 사용 기술 |
+| 구분 | 기술 |
 | --- | --- |
-| 웹 화면 | React, TypeScript, Vite, Monaco Editor |
-| API·인증 | Java 21, Spring Boot, Spring Security, Google OAuth 2.0 |
-| 데이터 저장 | PostgreSQL 18, Spring Data JPA, Flyway |
-| 테스트 | JUnit, Mockito, MockMvc, Testcontainers, Node.js 테스트 러너 |
-| 지속적 통합 | GitHub Actions |
-| 실행·배포 | Docker, Docker Compose, Nginx |
+| 프론트엔드 | React, TypeScript, React Router, Vite, Monaco Editor |
+| 백엔드 | Java 21, Spring Boot, Spring Security, Spring Data JPA, Google OAuth 2.0 |
+| 데이터베이스 | PostgreSQL 18, Flyway |
+| 테스트 | JUnit, Mockito, MockMvc, Testcontainers, `node:test` |
+| 코드 실행 및 배포 | Docker, Docker Compose, Nginx |
+| CI | GitHub Actions |
 
-## 테스트와 로컬 실행
+## 시스템 아키텍처
 
-### 자동 검증
+![브라우저에서 Nginx를 거쳐 Spring Boot에 요청하고 PostgreSQL과 Docker를 사용하는 서버 구성](docs/diagrams/architecture.svg)
 
-[GitHub Actions 워크플로](.github/workflows/ci.yml)는 프론트엔드와 백엔드를 병렬로 검증합니다.
+Nginx는 React 앱의 정적 파일을 제공하고 API와 로그인 요청을 Spring Boot로 전달합니다.
 
-| 실행 시점 | 백엔드 | 프론트엔드 |
+Spring Boot는 과제와 제출 기록을 PostgreSQL에 저장하고, 사용자 코드를 실행할 때 Docker 컨테이너를 생성합니다.
+
+### 코드 실행 및 채점
+
+![예제 실행과 제출이 공용 큐와 스레드 풀을 거쳐 Docker에서 처리되는 과정](docs/diagrams/judging.svg)
+
+| 구분 | 예제 실행 | 제출 |
 | --- | --- | --- |
-| `dev`에 푸시 | 기본 검증 | 의존성 설치, 린트, 타입 검사, 테스트, 빌드 |
-| `main` 대상 PR, `main`에 푸시, 수동 실행 | C·Python 이미지 빌드 후 전체 검증 | 동일 |
+| 이용 조건 | 로그인 없이 가능 | 로그인 필요 |
+| 실행 범위 | 선택한 공개 예제 하나 | 해당 과제와 언어의 전체 테스트 |
+| 결과 확인 | 실행이 끝나면 같은 요청의 응답으로 결과 반환 (`200 OK`) | 접수 응답(`202 Accepted`)의 `jobId`로 채점 상태 조회 |
+| DB 저장 | 없음 | 채점 후 제출 코드와 테스트별 결과 저장 |
 
-서버 반영은 [수동 배포 절차](deploy/README.md)를 따릅니다.
+### ERD
 
-### 백엔드 테스트
+[![회원, 과제, 제출, 테스트 결과와 일일 학습의 주요 키 및 관계](docs/diagrams/erd.svg)](docs/diagrams/erd.svg)
 
-JDK 21을 준비한 뒤 `backend/`에서 확인하려는 범위에 맞는 명령 하나를 실행합니다.
+제출 기록에는 채점에 사용한 과제 버전을, 학습 완료 기록에는 그날의 과제를 처음 통과한 제출 ID를 남깁니다.
 
-테스트에는 `.env`나 Google OAuth 인증 정보가 필요하지 않습니다.
+[전체 테이블과 컬럼](backend/src/main/resources/db/migration/V1__init.sql) · [테이블별 역할](docs/architecture.md#데이터-모델)
 
-기본 검증은 테스트 전용 PostgreSQL에서 API와 저장 동작을 확인하고, 전체 검증은 사용자 코드를 실행하는 Docker 환경까지 확인합니다.
+## 주요 기능
 
-| 명령 | 검증 범위 | 준비 사항 |
-| --- | --- | --- |
-| `./mvnw test` | 단위 테스트, HTTP 요청 검증, 콘텐츠 규격 | JDK 21 |
-| `./mvnw verify` | 위 테스트와 PostgreSQL 통합 테스트, 고정 배열 스택의 C·Python 실행 요청 및 제출 API | Docker 실행 |
-| `./mvnw verify -Pfull` | 위 테스트와 전체 과제·언어의 실행 응답과 제출 저장, 기준 코드 실행, 대표 오답, 실행 제한, 실제 작업자 처리 | Docker와 C·Python 실행 이미지 |
+### 오늘의 학습과 학습 목록
 
-`verify`는 Testcontainers와 Flyway로 테스트 전용 PostgreSQL과 스키마를 준비하고, 테스트가 끝나면 임시 컨테이너를 정리합니다.
+- 한국 시간 오전 6시를 기준으로 매일 한 과제 배정
+- 분류별 필터링과 과제명 검색
 
 <details>
-<summary>전체 검증용 이미지 빌드와 프론트엔드 테스트</summary>
+<summary>학습 목록 화면</summary>
 
-각 명령 블록은 저장소 루트에서 시작합니다.
-
-**백엔드 전체 검증**
-
-실행 이미지는 처음 사용하거나 해당 Dockerfile을 변경했을 때 빌드합니다.
-
-```bash
-docker build -t algosteady-runner-c:14.4.0 runners/c
-docker build -t algosteady-runner-python:3.14.10 runners/python
-cd backend
-./mvnw verify -Pfull
-```
-
-**프론트엔드 테스트와 빌드**
-
-Node.js 24를 사용합니다.
-
-```bash
-cd frontend
-npm ci
-npm run lint
-npm test
-npm run build
-```
+![오늘의 학습과 분류별 과제 목록](docs/images/catalog.png)
 
 </details>
 
+### 학습과 실습
+
+[이진 탐색 · 반복](content/search-binary-iterative/exercise.json) 과제에서는 다음 순서로 학습합니다.
+
+1. **학습** — 배열의 가운데 원소와 찾는 값을 비교할 때마다 탐색 범위가 줄어드는 과정을 살펴봅니다.
+2. **구현** — C나 Python으로 `search_binary` 함수를 작성하고 필요하면 기준 코드와 비교합니다.
+3. **실행** — 공개 예제에서 `15`를 찾으면 인덱스 `7`을, 배열에 없는 `8`을 찾으면 `-1`을 반환하는지 확인합니다.
+4. **제출** — 테스트 케이스 25개를 채점한 뒤 실습 화면에서 8개 기준별로 통과한 테스트 수를 확인합니다.
+
+작성 중인 코드는 과제·버전·언어별로 브라우저에 자동 저장됩니다.
+
+### 제출 기록과 마이페이지
+
+- 과제와 언어별로 이전에 제출한 코드 조회
+- 제출 상세에서 테스트별 입력, 기대 출력, 실제 출력 비교
+- 연속·누적 학습 일수와 연간 달력 확인
+- 완료한 날짜를 선택해 해당 과제를 처음 통과한 코드 조회
+
 <details>
-<summary>로컬에서 서비스 실행하기</summary>
+<summary>제출 기록과 마이페이지 화면</summary>
 
-| 항목 | 준비 사항 |
-| --- | --- |
-| 실행 환경 | JDK 21, Node.js 24, Docker Compose가 포함된 Docker |
-| 터미널 | macOS 또는 Linux의 Bash·Zsh |
-| 시작 위치 | 각 터미널에서 저장소 루트 |
+![과제별 제출 기록과 통과한 채점 기준 수](docs/images/submission.png)
 
-### 1. 환경변수 준비
-
-`.env`가 없을 때만 예시 파일을 복사합니다.
-
-```bash
-cp -n .env.example .env
-```
-
-| `.env` 항목 | 설정할 값 |
-| --- | --- |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | 로컬 DB 이름, 사용자 이름, 비밀번호 |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 백엔드 시작에 필요한 Google OAuth 웹 클라이언트 인증 정보 |
-| `FRONTEND_URL` | 프론트엔드 주소, 기본값은 `http://localhost:5173` |
-
-기본 주소를 사용한다면 [Google Console](https://developers.google.com/identity/protocols/oauth2/web-server#creatingcred)에 `http://localhost:5173/login/oauth2/code/google`을 승인된 리디렉션 URI로 등록합니다.
-
-### 2. DB와 실행 이미지 준비
-
-```bash
-docker compose up -d --wait postgres
-docker build -t algosteady-runner-c:14.4.0 runners/c
-docker build -t algosteady-runner-python:3.14.10 runners/python
-```
-
-### 3. 백엔드 실행
-
-```bash
-set -a
-source .env
-set +a
-cd backend
-SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
-```
-
-### 4. 별도 터미널에서 프론트엔드 실행
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-[학습 목록](http://localhost:5173/exercises)을 열어 과제가 표시되는지 확인합니다.
-
-```text
-브라우저 → Vite (localhost:5173) → Spring Boot (localhost:9090) → PostgreSQL (localhost:5432)
-```
+![학습 현황과 연간 학습 달력](docs/images/mypage.png)
 
 </details>
+
+## 주요 설계 결정
+
+### 예제 실행과 제출이 공유하는 큐와 스레드 풀
+
+처음에는 PostgreSQL에 예제 실행과 제출을 모두 기록하고 대기 중인 요청을 접수 순서대로 조회했습니다.
+
+예제 실행 기록을 남기지 않고 채점이 끝난 제출만 저장하기 위해 [인메모리 큐와 스레드 풀](backend/src/main/java/com/algosteady/judging/runner/service/ExecutionPool.java)로 전환했습니다.
+
+예제 실행과 제출이 두 개의 worker thread를 공유하므로 기본 설정에서도 제출 두 건을 동시에 채점할 수 있습니다.
+
+최대 20건이 큐에서 대기할 수 있으며, 백엔드를 재시작하면 저장 전 작업이 유실될 수 있습니다.
+
+### 사용자 코드 실행 환경 격리
+
+같은 서버에서 운영하는 다른 프로젝트의 컨테이너에 접근하지 않도록 백엔드에는 [AlgoSteady 전용 Rootless Docker 데몬](deploy/README.md#구성)의 소켓만 연결합니다.
+
+사용자 코드는 요청마다 [별도의 컨테이너](backend/src/main/java/com/algosteady/judging/runner/infrastructure/DockerExecutionSession.java)에서 실행하고, 외부 네트워크 접근을 차단합니다.
+
+무한 루프나 과도한 메모리 사용에 대비해 [테스트별 실행 시간과 컨테이너별 리소스 한도](backend/src/main/resources/application.properties)를 설정했습니다.
+
+### 채점과 DB 트랜잭션 분리
+
+컴파일과 테스트가 끝날 때까지 DB 커넥션을 점유하지 않도록 과제 조회와 [채점 결과 저장](backend/src/main/java/com/algosteady/judging/service/GradingStore.java)을 별도 트랜잭션으로 분리했습니다.
+
+오늘의 과제를 처음 통과하면 제출 코드와 테스트 결과, 학습 완료 기록을 한 트랜잭션에 저장해 일부만 반영되는 일을 막습니다.
+
+### 제출 당시의 채점 기준 보존
+
+테스트 케이스가 바뀐 뒤에도 과거 제출이 어떤 기준으로 채점됐는지 확인할 수 있도록 [과제와 테스트를 버전별로 관리](docs/content.md#등록버전-관리)합니다.
+
+각 제출은 채점에 사용한 과제 ID와 버전을 참조하며, 같은 버전에 다른 채점 기준을 등록하려 하면 서버 시작을 중단합니다.
 
 ## 관련 문서
 
-[학습 목록](docs/curriculum.md) · [아키텍처](docs/architecture.md) · [API 명세](docs/api.md) · [콘텐츠 작성 규격](docs/content.md) · [서버 배포](deploy/README.md)
+[프로젝트 구조 및 설계](docs/architecture.md) · [API 명세](docs/api.md) · [콘텐츠 작성 규격](docs/content.md) · [로컬 실행 및 테스트](docs/development.md) · [서버 배포](deploy/README.md)

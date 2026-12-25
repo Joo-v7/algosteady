@@ -4,7 +4,7 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 
 과제 이름을 클릭하면 설명과 시각화 단계, 함수 규격이 담긴 원본 파일이 열립니다.
 
-직접 구현하려면 [로컬 실행 방법](../README.md#테스트와-로컬-실행)에 따라 서비스를 시작한 뒤 학습 목록에서 과제를 선택하세요.
+직접 구현하려면 [로컬 실행 방법](development.md#로컬-실행)에 따라 서비스를 시작한 뒤 학습 목록에서 과제를 선택하세요.
 
 **자료구조**  [스택](#스택) · [큐](#큐) · [덱](#덱) · [연결 리스트](#연결-리스트) · [트리](#트리) · [힙](#힙) · [해싱](#해싱) · [집합](#집합)
 
@@ -12,12 +12,12 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 
 **학습 순서**
 
-1. 개념 설명과 예시를 따라가며 연산 과정 확인
-2. 기준 코드를 읽고 각 함수의 역할 파악
-3. 선택한 언어로 직접 구현
-4. 공개 예제로 실행한 뒤 전체 테스트에 제출
+1. 학습하기에서 개념과 연산 과정을 단계별로 살펴봅니다.
+2. 실습하기에서 C나 Python으로 함수를 구현합니다.
+3. 공개 예제를 실행해 기대 출력과 실제 출력을 비교합니다.
+4. 로그인 후 코드를 제출하고 채점 기준별 결과를 확인합니다.
 
-대표 문제로 익히는 기법에는 문제 설명과 기준 구현을 함께 제공합니다.
+학습하기의 **기준 코드 보기**를 열면 직접 작성한 코드와 비교할 수 있습니다.
 
 ## 재귀
 
@@ -56,20 +56,20 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 - [중위 순회](../content/tree-inorder/exercise.json)
 - [후위 순회](../content/tree-postorder/exercise.json)
 - [레벨 순회](../content/tree-level-order/exercise.json)
-- [이진 탐색 트리 — 탐색·삽입·삭제](../content/tree-bst/exercise.json)
+- [이진 탐색 트리](../content/tree-bst/exercise.json)
 
 ## 힙
 
-- [최대 힙 — 삽입·삭제](../content/heap-max/exercise.json)
-- [최소 힙 — 삽입·삭제](../content/heap-min/exercise.json)
+- [최대 힙](../content/heap-max/exercise.json)
+- [최소 힙](../content/heap-min/exercise.json)
 
 ## 해싱
 
-- [체이닝 — 삽입·검색·삭제](../content/hash-chaining/exercise.json)
+- [체이닝 해싱](../content/hash-chaining/exercise.json)
 
 ## 집합
 
-- [유니온 파인드 — 집합 찾기·합치기, 경로 압축](../content/set-union-find/exercise.json)
+- [유니온 파인드](../content/set-union-find/exercise.json)
 
 ## 정렬
 
@@ -82,8 +82,8 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 
 ## 탐색
 
-- [이진 탐색 - 반복](../content/search-binary-iterative/exercise.json)
-- [이진 탐색 - 재귀](../content/search-binary-recursive/exercise.json)
+- [이진 탐색 · 반복](../content/search-binary-iterative/exercise.json)
+- [이진 탐색 · 재귀](../content/search-binary-recursive/exercise.json)
 
 ## 그래프
 
@@ -101,7 +101,7 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 ## 문자열
 
 - [단순 문자열 검색 (Brute Force)](../content/string-brute-force/exercise.json)
-- [문자열 파싱 및 기본 변환 (분리·결합·뒤집기·정렬)](../content/string-transform/exercise.json)
+- [문자열 파싱 및 기본 변환 — 분리·결합·뒤집기·정렬](../content/string-transform/exercise.json)
 - [트라이 — 삽입·검색·삭제](../content/trie-basic/exercise.json)
 
 ## 문제 해결 기법
@@ -121,7 +121,7 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 
 | 작업 | 반영 방법 |
 | --- | --- |
-| 실습 추가 | [콘텐츠 작성 절차](content.md#실습-추가-절차)에 따라 검증한 뒤 해당 분류에 콘텐츠 링크 추가 |
+| 실습 추가 | [콘텐츠 작성 절차](content.md#실습-추가-절차)에 따라 해당 분류에 과제 링크를 추가한 뒤 목록 순서와 채점 결과 검증 |
 | 여러 기법에서 같은 구현 사용 | 원본 한 곳을 유지하고 관련 항목에서 링크로 연결 |
 | 시간·공간 복잡도 설명 | 각 구현의 학습 내용에 포함 |
 | 공통 계약 변경 | 변경된 항목을 API 명세와 콘텐츠 규격에 반영 |

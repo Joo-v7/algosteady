@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="370" viewBox="0 0 1140 370" role="img" aria-labelledby="title desc">
+  <title id="title">AlgoSteady 시스템 구성도</title>
+  <desc id="desc">브라우저는 Nginx에서 React 화면을 받고 API 요청은 Spring Boot로 전달된다. 백엔드는 PostgreSQL에 데이터를 저장하고 Docker에서 코드를 실행한다.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto"><path d="M1 1 11 6 1 11" stroke="#6b829b" stroke-width="2.5" fill="none" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#f5f8fc" rx="16"/>
+  <g font-family="Arial, Apple SD Gothic Neo, Malgun Gothic, Noto Sans CJK KR, sans-serif">
+    <rect x="239" y="18" width="882" height="334" rx="20" fill="#edf3fa" stroke="#c9d8e9" stroke-width="1.6"/>
+    <text x="268" y="58" font-size="22" fill="#50677d" font-weight="700" text-anchor="start">서버</text>
+    <rect x="18" y="117" width="174" height="136" rx="16" fill="#eaf2ff" stroke="#afc9ed" stroke-width="1.6"/>
+    <g transform="translate(84 134) scale(0.875)" fill="none" stroke="#3266ad" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="5" width="44" height="36" rx="5"/><path d="M2 15H46M9 10H10M16 10H17M23 10H24 M18 23L13 28 18 33M30 23L35 28 30 33M26 21L22 35"/></g>
+    <text x="105" y="205" font-size="24" fill="#3266ad" font-weight="700" text-anchor="middle">브라우저</text>
+    <text x="105" y="233" font-size="18" fill="#3266ad" font-weight="500" text-anchor="middle">React</text>
+    <rect x="279" y="117" width="178" height="136" rx="16" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+    <g transform="translate(347 134) scale(0.875)" fill="none" stroke="#203449" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="42" height="15" rx="4"/><rect x="3" y="28" width="42" height="15" rx="4"/><path d="M10 12.5H11M10 35.5H11M26 12.5H38M26 35.5H38"/></g>
+    <text x="368" y="205" font-size="24" fill="#203449" font-weight="700" text-anchor="middle">Nginx</text>
+    <text x="368" y="233" font-size="18" fill="#203449" font-weight="500" text-anchor="middle">웹 서버</text>
+    <rect x="543" y="117" width="200" height="136" rx="16" fill="#203449" stroke="#203449" stroke-width="1.6"/>
+    <g transform="translate(622 134) scale(0.875)" fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M15 5H12Q8 5 8 10V19Q8 24 3 24Q8 24 8 29V38Q8 43 12 43H15 M33 5H36Q40 5 40 10V19Q40 24 45 24Q40 24 40 29V38Q40 43 36 43H33 M28 13L20 35"/></g>
+    <text x="643" y="205" font-size="24" fill="#ffffff" font-weight="700" text-anchor="middle">Spring Boot</text>
+    <text x="643" y="233" font-size="18" fill="#ffffff" font-weight="500" text-anchor="middle">백엔드</text>
+    <rect x="891" y="40" width="200" height="122" rx="16" fill="#ffffff" stroke="#cbd9e5" stroke-width="1.6"/>
+    <g transform="translate(970 60) scale(0.875)" fill="none" stroke="#203449" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="24" cy="9" rx="18" ry="6"/><path d="M6 9V38C6 46 42 46 42 38V9M6 23C6 31 42 31 42 23"/></g>
+    <text x="991" y="135" font-size="24" fill="#203449" font-weight="700" text-anchor="middle">PostgreSQL</text>
+    <rect x="891" y="208" width="200" height="122" rx="16" fill="#e4f4ed" stroke="#a3d4c6" stroke-width="1.6"/>
+    <g transform="translate(970 228) scale(0.875)" fill="none" stroke="#16725f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 2L44 13V35L24 46 4 35V13L24 2M4 13L24 24 44 13M24 24V46M14 7L34 18V27"/></g>
+    <text x="991" y="303" font-size="24" fill="#16725f" font-weight="700" text-anchor="middle">Docker</text>
+    <path d="M193 185H275" fill="none" stroke="#6b829b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M458 185H539" fill="none" stroke="#6b829b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="500" y="171" font-size="19" fill="#50677d" font-weight="600" text-anchor="middle">API</text>
+    <path d="M744 185H777V101H887" fill="none" stroke="#6b829b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="832" y="86" font-size="19" fill="#50677d" font-weight="600" text-anchor="middle">조회·저장</text>
+    <path d="M777 185V269H887" fill="none" stroke="#6b829b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="832" y="254" font-size="19" fill="#50677d" font-weight="600" text-anchor="middle">코드 실행</text>
+  </g>
+</svg>

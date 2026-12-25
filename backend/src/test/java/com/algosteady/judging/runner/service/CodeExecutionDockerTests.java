@@ -109,6 +109,28 @@ class CodeExecutionDockerTests extends DockerExecutionFixture {
     }
 
     @Test
+    @DisplayName("프로그램이 직접 반환한 종료 코드 137은 시간 초과로 판정하지 않습니다.")
+    void execute_success_withExplicitExit137() throws Exception {
+        // given
+        ExecutionRequest request = new ExecutionRequest(LanguageSpec.C, """
+                #include <stdio.h>
+                int main(void) {
+                    fputs("error", stderr);
+                    return 137;
+                }
+                """, mainHarness, List.of(new TestInput("exit", "")));
+
+        // when
+        ExecutionResult result = codeExecutionService.execute(request, test -> {});
+
+        // then
+        TestExecutionResult test = result.tests().getFirst();
+        assertEquals(TestExecutionResult.Status.COMPLETED, test.status());
+        assertEquals(137, test.exitCode());
+        assertEquals("error", test.stderr());
+    }
+
+    @Test
     @DisplayName("작업 중단 시 컨테이너와 임시 공간을 정리합니다.")
     void interruptedJobIsClosed() throws Exception {
         // given

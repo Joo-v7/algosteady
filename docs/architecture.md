@@ -6,6 +6,8 @@
 
 [저장소 구조](#저장소-구조) · [프론트엔드](#프론트엔드) · [백엔드 패키지](#백엔드-패키지) · [실행과 제출](#실행과-제출) · [데이터 모델](#데이터-모델) · [학습 기록](#학습-기록) · [로컬과 서버 구성](#로컬과-서버-구성) · [로그](#로그)
 
+<br>
+
 ## 저장소 구조
 
 | 경로 | 역할 | 빌드와 실행 |
@@ -27,6 +29,8 @@
 
 과제 내용을 수정할 때는 [버전 관리 기준](content.md#등록버전-관리)에 따라 버전을 올리고 JAR를 다시 빌드한다.
 
+<br>
+
 ## 프론트엔드
 
 [main.tsx](../frontend/src/main.tsx)에서 React 앱과 라우터를 초기화하고, [App.tsx](../frontend/src/App.tsx)에서 로그인 상태와 URL에 따라 페이지를 표시한다.
@@ -46,6 +50,8 @@
 [ExerciseWorkspace](../frontend/src/pages/exercise/ExerciseWorkspace.tsx)에서 두 탭의 상태를 함께 관리하므로 학습과 실습을 오갈 때도 작성 중인 코드와 진행 중인 채점이 유지된다.
 
 [코드 편집기](../frontend/src/pages/exercise/CodeEditor.tsx)는 실습 탭을 처음 열 때 불러온다.
+
+<br>
 
 ## 백엔드 패키지
 
@@ -75,6 +81,8 @@
 [GradingStore](../backend/src/main/java/com/algosteady/judging/service/GradingStore.java)는 채점 종료 후 제출 원본과 `submission_test_result`의 테스트별 결과를 한 트랜잭션에 저장한다.
 
 오늘의 학습을 통과하면 `daily_learning_completion.submission_id`도 이 트랜잭션에서 연결한다.
+
+<br>
 
 ## 실행과 제출
 
@@ -165,6 +173,8 @@ sequenceDiagram
 - [실행 설정](../backend/src/main/resources/application.properties)에서 이미지 이름과 시간·CPU·메모리·프로세스 수·출력량 한도 지정
 - [DockerExecutionSession](../backend/src/main/java/com/algosteady/judging/runner/infrastructure/DockerExecutionSession.java)에서 네트워크를 차단하고 Docker에 자원 제한 요청
 
+<br>
+
 ## 데이터 모델
 
 ![회원, 제출, 콘텐츠, 일일 학습의 주요 키와 관계](diagrams/erd.svg)
@@ -191,6 +201,8 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 제출 목록은 회원·과제·언어를 조건으로 접수 시각과 ID의 내림차순으로 정렬하며, `submission_member_history` 인덱스도 이 순서를 따른다.
 
 목록에서는 현재 페이지에 해당하는 테스트 ID와 통과 여부를 한 번에 조회하고, 실제 출력은 상세 조회에서 읽는다.
+
+<br>
 
 ## 학습 기록
 
@@ -227,6 +239,8 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 - 이후 제출이 실패해도 최초 완료 기록 유지
 - 마이페이지에서 연속·누적 완료 일수와 연간 달력 표시
 - 완료 날짜를 선택하면 처음 통과한 제출의 상세 화면으로 이동
+
+<br>
 
 ## 로컬과 서버 구성
 
@@ -277,6 +291,8 @@ Nginx는 API와 OAuth 요청을 `127.0.0.1:9090`으로 전달하고, 백엔드�
 서버가 시작되면 [Flyway 마이그레이션](../backend/src/main/resources/db/migration/)으로 스키마 변경을 적용하고 JPA가 매핑을 검증한다.
 
 운영 DB에 적용한 SQL은 유지하고, 이후 변경은 다음 번호의 마이그레이션으로 추가한다.
+
+<br>
 
 ## 로그
 

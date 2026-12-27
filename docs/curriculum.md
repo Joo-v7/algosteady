@@ -19,6 +19,8 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 
 학습하기의 **기준 코드 보기**를 열면 직접 작성한 코드와 비교할 수 있습니다.
 
+<br>
+
 ## 재귀
 
 - [팩토리얼](../content/recursion-factorial/exercise.json)
@@ -26,11 +28,15 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 - [피보나치](../content/recursion-fibonacci/exercise.json)
 - [하노이탑](../content/recursion-hanoi/exercise.json)
 
+<br>
+
 ## 스택
 
 - [고정 배열 스택](../content/stack-array/exercise.json)
 - [동적 배열 스택](../content/stack-dynamic/exercise.json)
 - [연결 리스트 스택](../content/stack-linked/exercise.json)
+
+<br>
 
 ## 큐
 
@@ -38,16 +44,22 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 - [원형 큐](../content/queue-circular/exercise.json)
 - [연결 리스트 큐](../content/queue-linked/exercise.json)
 
+<br>
+
 ## 덱
 
 - [원형 배열 덱](../content/deque-circular/exercise.json)
 - [이중 연결 리스트 덱](../content/deque-linked/exercise.json)
+
+<br>
 
 ## 연결 리스트
 
 - [단일 연결 리스트](../content/list-singly/exercise.json)
 - [원형 연결 리스트](../content/list-circular/exercise.json)
 - [이중 연결 리스트](../content/list-doubly/exercise.json)
+
+<br>
 
 ## 트리
 
@@ -58,18 +70,26 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 - [레벨 순회](../content/tree-level-order/exercise.json)
 - [이진 탐색 트리](../content/tree-bst/exercise.json)
 
+<br>
+
 ## 힙
 
 - [최대 힙](../content/heap-max/exercise.json)
 - [최소 힙](../content/heap-min/exercise.json)
 
+<br>
+
 ## 해싱
 
 - [체이닝 해싱](../content/hash-chaining/exercise.json)
 
+<br>
+
 ## 집합
 
 - [유니온 파인드](../content/set-union-find/exercise.json)
+
+<br>
 
 ## 정렬
 
@@ -80,10 +100,14 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 - [퀵 정렬](../content/sort-quick/exercise.json)
 - [힙 정렬](../content/sort-heap/exercise.json)
 
+<br>
+
 ## 탐색
 
 - [이진 탐색 · 반복](../content/search-binary-iterative/exercise.json)
 - [이진 탐색 · 재귀](../content/search-binary-recursive/exercise.json)
+
+<br>
 
 ## 그래프
 
@@ -98,11 +122,15 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 - [플로이드–워셜 — 모든 정점 쌍의 최단 경로](../content/graph-floyd-warshall/exercise.json)
 - [위상 정렬 — 진입 차수 기반](../content/graph-topological/exercise.json)
 
+<br>
+
 ## 문자열
 
 - [단순 문자열 검색 (Brute Force)](../content/string-brute-force/exercise.json)
 - [문자열 파싱 및 기본 변환 — 분리·결합·뒤집기·정렬](../content/string-transform/exercise.json)
 - [트라이 — 삽입·검색·삭제](../content/trie-basic/exercise.json)
+
+<br>
 
 ## 문제 해결 기법
 
@@ -116,6 +144,8 @@ C17과 Python 3.14로 실습할 수 있는 56개 과제를 14개 분류로 나�
 - [동적 계획법 — 최장 공통 부분 수열(LCS)](../content/dp-lcs/exercise.json)
 - [투 포인터 — 정렬된 배열에서 합이 목표값인 두 원소 찾기](../content/two-pointer-pair/exercise.json)
 - [슬라이딩 윈도 — 길이가 K인 연속 구간의 최대 합](../content/sliding-window-max-sum/exercise.json)
+
+<br>
 
 ## 관리 기준
 

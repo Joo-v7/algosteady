@@ -4,6 +4,8 @@
 
 테스트만 실행할 때는 로컬 DB와 Google 로그인 설정을 건너뛰고 [백엔드 테스트](#백엔드-테스트) 또는 [프론트엔드 검증](#프론트엔드-검증)부터 시작합니다.
 
+<br>
+
 ## 로컬 실행
 
 | 항목 | 준비 사항 |
@@ -89,6 +91,8 @@ npm run dev
 docker compose stop postgres
 ```
 
+<br>
+
 ## 백엔드 테스트
 
 JDK 21을 준비한 뒤 `backend/`에서 확인하려는 범위에 맞는 명령 하나를 실행합니다.
@@ -105,6 +109,8 @@ JDK 21을 준비한 뒤 `backend/`에서 확인하려는 범위에 맞는 명령
 
 `verify`는 Testcontainers와 Flyway로 테스트 전용 PostgreSQL과 스키마를 준비하고, 테스트가 끝나면 임시 컨테이너를 정리합니다.
 
+<br>
+
 ## 전체 검증
 
 저장소 루트에서 시작합니다.
@@ -119,6 +125,8 @@ cd backend
 ```
 
 성공하면 Maven에 `BUILD SUCCESS`가 표시되고 `backend/target/`에 실행 JAR가 생성됩니다.
+
+<br>
 
 ## 프론트엔드 검증
 
@@ -135,6 +143,8 @@ npm run build
 ```
 
 빌드한 정적 파일은 `frontend/dist/`에 생성됩니다.
+
+<br>
 
 ## GitHub Actions
 

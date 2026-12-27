@@ -12,6 +12,8 @@
 
 외부에 공개하기 전에는 전용 Docker의 자원 제한과 HTTPS, Google 로그인까지 확인한다.
 
+<br>
+
 ## 구성
 
 | 구성 요소 | 역할 |
@@ -19,6 +21,8 @@
 | 호스트 Nginx | React 정적 파일 제공, API·OAuth 프록시 |
 | Rootless Docker | `algosteady` 계정의 백엔드·PostgreSQL·C/Python 컨테이너 관리 |
 | 백엔드 Docker CLI | 전용 데몬 소켓을 통한 실행·채점 컨테이너 생성 요청 |
+
+<br>
 
 ## 배포 준비
 
@@ -92,6 +96,8 @@ Compose가 운영 프로필을 `prod`로, DB 호스트를 `postgres`로 지정�
 
 빈 DB에서는 Flyway가 [초기 스키마](../backend/src/main/resources/db/migration/V1__init.sql)를 적용하고, 이후에는 적용 이력에 없는 마이그레이션만 실행한다.
 
+<br>
+
 ## 컨테이너 실행
 
 `algosteady` 계정에서 실행 이미지를 빌드한 뒤 백엔드와 PostgreSQL을 시작한다.
@@ -146,6 +152,8 @@ check_algosteady_api
 
 > **주의** `docker compose down -v`는 DB 볼륨도 삭제하므로 일반 배포에서 사용하지 않는다.
 
+<br>
+
 ## Nginx 연결
 
 ### 1. 관리자 계정에서 사이트 최초 등록
@@ -185,6 +193,8 @@ chmod -R u=rwX,go=rX /var/www/algosteady
 - **Google 로그인** — [리디렉션 URI 규칙](https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation)에 따라 `https://algosteady.example.com/login/oauth2/code/google`의 도메인을 교체해 등록하고 로그인 후 `/exercises`로 돌아오는지 확인
 - **제출** — 로그인 상태에서 기준 코드를 제출하고 채점 결과가 제출 목록과 상세에 일치하는지 확인한 뒤 로그아웃
 - **네트워크** — 호스트 방화벽에서 웹 서비스에 필요한 포트만 허용하고 백엔드·DB 포트는 외부에 공개하지 않음
+
+<br>
 
 ## 재배포
 

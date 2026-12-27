@@ -16,6 +16,8 @@
   <a href="docs/development.md">로컬 실행</a>
 </p>
 
+<br>
+
 ## 프로젝트 소개
 
 알고리즘을 다시 구현할 때마다 테스트 데이터를 만들고 빈 배열이나 중복 값도 올바르게 처리하는지 확인하는 데 시간이 많이 들었습니다.
@@ -35,6 +37,8 @@ AlgoSteady는 과제마다 시작 코드와 테스트 케이스를 제공합니�
 | :---: | :---: |
 | [![이진 탐색 단계별 시각화](docs/images/study.png)](docs/images/study.png) | [![Python 코드 편집기와 채점 기준](docs/images/exercise.png)](docs/images/exercise.png) |
 
+<br>
+
 ## 기술 스택
 
 | 구분 | 기술 |
@@ -45,6 +49,8 @@ AlgoSteady는 과제마다 시작 코드와 테스트 케이스를 제공합니�
 | 테스트 | JUnit, Mockito, MockMvc, Testcontainers, `node:test` |
 | 코드 실행 및 배포 | Docker, Docker Compose, Nginx |
 | CI | GitHub Actions |
+
+<br>
 
 ## 시스템 아키텍처
 
@@ -72,6 +78,8 @@ Spring Boot는 과제와 제출 기록을 PostgreSQL에 저장하고, 사용자 
 제출 기록에는 채점에 사용한 과제 버전을, 학습 완료 기록에는 그날의 과제를 처음 통과한 제출 ID를 남깁니다.
 
 [전체 테이블과 컬럼](backend/src/main/resources/db/migration/V1__init.sql) · [테이블별 역할](docs/architecture.md#데이터-모델)
+
+<br>
 
 ## 주요 기능
 
@@ -114,6 +122,8 @@ Spring Boot는 과제와 제출 기록을 PostgreSQL에 저장하고, 사용자 
 
 </details>
 
+<br>
+
 ## 주요 설계 결정
 
 ### 예제 실행과 제출이 공유하는 큐와 스레드 풀
@@ -145,6 +155,8 @@ Spring Boot는 과제와 제출 기록을 PostgreSQL에 저장하고, 사용자 
 테스트 케이스가 바뀐 뒤에도 과거 제출이 어떤 기준으로 채점됐는지 확인할 수 있도록 [과제와 테스트를 버전별로 관리](docs/content.md#등록버전-관리)합니다.
 
 각 제출은 채점에 사용한 과제 ID와 버전을 참조하며, 같은 버전에 다른 채점 기준을 등록하려 하면 서버 시작을 중단합니다.
+
+<br>
 
 ## 관련 문서
 

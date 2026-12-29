@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 class StackType:
     def __init__(self):
         self.data = []
@@ -23,12 +24,12 @@ def is_full(s: StackType) -> bool:
 
 def push(s: StackType, item: int) -> None:
     if is_full(s):
-        # 기존 값을 새 배열로 복사하고 용량을 두 배로 확장
         data = [0] * (s.capacity * 2)
         for index in range(s.top + 1):
             data[index] = s.data[index]
         s.data = data
         s.capacity *= 2
+
     s.top += 1
     s.data[s.top] = item
 

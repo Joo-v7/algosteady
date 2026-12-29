@@ -1,6 +1,7 @@
 package com.algosteady.learning;
 
 import com.algosteady.judging.domain.ExecutionJob;
+import com.algosteady.judging.domain.ExecutionTestResult;
 import com.algosteady.exercise.service.ExerciseService;
 import com.algosteady.judging.repository.ExecutionJobRepository;
 import com.algosteady.learning.repository.DailyLearningCompletionRepository;
@@ -22,6 +23,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -95,6 +98,35 @@ class LearningHistoryPostgresTests {
                 .andExpect(jsonPath("$.currentStreak").value(0))
                 .andExpect(jsonPath("$.totalCompletedDays").value(0))
                 .andExpect(jsonPath("$.days").isEmpty());
+    }
+
+    @Test
+    @DisplayName("지정 과제 외의 정답도 학습일로 세고 언어별 재통과와 이후 오답은 한 문제로 집계합니다.")
+    void findHistory_success_withGeneralPractice() throws Exception {
+        // given
+        dailyLearningRepository.assign(LocalDate.of(2028, 1, 3), "recursion-factorial");
+        savePass(memberId, "recursion-power", powerVersion, "python", now);
+        savePass(memberId, "recursion-power", powerVersion, "c", now.plusSeconds(1));
+        for (Instant submittedAt : List.of(now.minusSeconds(1), now.plusSeconds(2))) {
+            ExecutionJob attempt = ExecutionJob.createGrading(memberId, "recursion-power", powerVersion, "c", "wrong", submittedAt);
+            attempt.complete("{}", false);
+            executionJobRepository.save(attempt);
+        }
+        entityManager.flush();
+        entityManager.clear();
+
+        // when / then
+        findHistory(now.plusSeconds(3), "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completedToday").value(false))
+                .andExpect(jsonPath("$.currentStreak").value(1))
+                .andExpect(jsonPath("$.totalCompletedDays").value(1))
+                .andExpect(jsonPath("$.totalSolvedExercises").value(1))
+                .andExpect(jsonPath("$.days.length()").value(1))
+                .andExpect(jsonPath("$.days[0].learningDate").value("2028-01-03"))
+                .andExpect(jsonPath("$.days[0].solvedCount").value(1))
+                .andExpect(jsonPath("$.attemptedDates.length()").value(1))
+                .andExpect(jsonPath("$.attemptedDates[0]").value("2028-01-02"));
     }
 
     @Test
@@ -246,11 +278,22 @@ class LearningHistoryPostgresTests {
     private UUID saveCompletion(UUID ownerId, LocalDate date) {
         Instant acceptedAt = date.atTime(6, 0).atZone(ZoneId.of("Asia/Seoul")).toInstant();
         dailyLearningRepository.assign(date, "recursion-factorial");
-        ExecutionJob job = ExecutionJob.createGrading(ownerId, "recursion-factorial", factorialVersion, "c", "code", acceptedAt);
+        UUID submissionId = savePass(ownerId, "recursion-factorial", factorialVersion, "c", acceptedAt);
+        dailyLearningCompletionRepository.complete(ownerId, date, submissionId, acceptedAt.plusSeconds(1));
+        return submissionId;
+    }
+
+    /**
+     * 저장된 콘텐츠의 필수 테스트마다 통과 결과 생성
+     */
+    private UUID savePass(UUID ownerId, String exerciseId, String version, String language, Instant acceptedAt) {
+        ExecutionJob job = ExecutionJob.createGrading(ownerId, exerciseId, version, language, "code", acceptedAt);
         job.complete("{}", false);
         executionJobRepository.save(job);
-
-        dailyLearningCompletionRepository.complete(ownerId, date, job.getId(), acceptedAt.plusSeconds(1));
+        JsonNode snapshot = exerciseService.findSnapshot(exerciseId, version, language);
+        for (JsonNode test : snapshot.path("sources").path(language).path("tests")) {
+            entityManager.persist(ExecutionTestResult.create(job.getId(), test.path("id").asString(), "{}", true));
+        }
         return job.getId();
     }
 }

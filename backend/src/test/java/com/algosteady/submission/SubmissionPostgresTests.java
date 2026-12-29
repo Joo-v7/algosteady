@@ -3,6 +3,7 @@ package com.algosteady.submission;
 import com.algosteady.exercise.domain.ExerciseContent;
 import com.algosteady.exercise.repository.ExerciseContentRepository;
 import com.algosteady.exercise.service.ExerciseService;
+import com.algosteady.judging.domain.ExecutionJob;
 import com.algosteady.judging.repository.ExecutionJobRepository;
 import com.algosteady.judging.runner.model.ExecutionResult;
 import com.algosteady.judging.runner.model.PreparationResult;
@@ -31,6 +32,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -143,6 +145,7 @@ class SubmissionPostgresTests {
         secondPage.andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].submissionId").value(older.getSubmissionId().toString()))
                 .andExpect(jsonPath("$.content[0].job.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.content[0].job.preparationStatus").value("FAILED"))
                 .andExpect(jsonPath("$.content[0].job.passedCriteria").value(0));
         details.andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("latest original"))
@@ -152,6 +155,44 @@ class SubmissionPostgresTests {
                 .andExpect(jsonPath("$.job.tests.length()").value(snapshot.path("sources").path("c").path("tests").size()));
         Assertions.assertThat(executionJobRepository.findById(older.getSubmissionId()).orElseThrow().getCode()).isEqualTo("older original");
         Assertions.assertThat(executionJobRepository.findById(latest.getSubmissionId()).orElseThrow().getCode()).isEqualTo("latest original");
+    }
+
+    @Test
+    @DisplayName("전체 언어와 날짜별 목록을 본인 제출로 제한하고 오전 6시 경계와 상세 언어를 구분합니다.")
+    void findAll_success_withLanguageAndLearningDate() throws Exception {
+        // given
+        Instant start = Instant.parse("2024-12-28T21:00:00Z");
+        UUID otherId = memberService.login("test", UUID.randomUUID().toString(), "other@example.com", "다른 회원").getId();
+        ExecutionJob python = ExecutionJob.createGrading(memberId, exerciseId, contentVersion, "python", "print(1)", start);
+        ExecutionJob c = ExecutionJob.createGrading(memberId, exerciseId, contentVersion, "c", "int main() {}", start.plusSeconds(86399));
+        ExecutionJob other = ExecutionJob.createGrading(otherId, exerciseId, contentVersion, "c", "private", start);
+        ExecutionJob next = ExecutionJob.createGrading(memberId, exerciseId, contentVersion, "c", "tomorrow", start.plusSeconds(86400));
+        for (ExecutionJob job : List.of(python, c, other, next)) {
+            job.complete("{}", false);
+            executionJobRepository.save(job);
+        }
+        entityManager.flush();
+        entityManager.clear();
+
+        // when
+        ResultActions all = mockMvc.perform(get("/api/submissions").param("exerciseId", exerciseId));
+        ResultActions day = mockMvc.perform(get("/api/submissions").param("learningDate", "2024-12-29"));
+        ResultActions details = mockMvc.perform(get("/api/submissions/" + python.getId()));
+
+        // then
+        all.andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.content[2].language").value("python"));
+        day.andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].submissionId").value(c.getId().toString()))
+                .andExpect(jsonPath("$.content[1].submissionId").value(python.getId().toString()))
+                .andExpect(jsonPath("$.content[1].job.exerciseTitle").isNotEmpty());
+        details.andExpect(status().isOk())
+                .andExpect(jsonPath("$.language").value("python"))
+                .andExpect(jsonPath("$.code").value("print(1)"));
+        mockMvc.perform(get("/api/submissions").param("learningDate", "2024-12-29").param("exerciseId", exerciseId))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

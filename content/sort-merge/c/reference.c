@@ -10,7 +10,6 @@ void merge(int list[], int left, int mid, int right)
     int j = mid + 1;
     int k = left;
 
-    // 두 정렬 구간의 앞쪽 값 비교
     while (i <= mid && j <= right) {
         if (list[i] <= list[j]) {
             sorted[k++] = list[i++];
@@ -18,6 +17,7 @@ void merge(int list[], int left, int mid, int right)
             sorted[k++] = list[j++];
         }
     }
+
     while (i <= mid) {
         sorted[k++] = list[i++];
     }
@@ -25,7 +25,6 @@ void merge(int list[], int left, int mid, int right)
         sorted[k++] = list[j++];
     }
 
-    // 병합한 구간만 원본 배열에 반영
     for (int index = left; index <= right; index++) {
         list[index] = sorted[index];
     }

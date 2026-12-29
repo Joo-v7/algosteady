@@ -25,6 +25,7 @@ def new_node(item: int) -> TreeNode:
 def insert_node(node: TreeNode | None, key: int) -> TreeNode:
     if node is None:
         return new_node(key)
+
     if key < node.key:
         node.left = insert_node(node.left, key)
     elif key > node.key:
@@ -41,6 +42,7 @@ def min_value_node(node: TreeNode) -> TreeNode:
 def delete_node(root: TreeNode | None, key: int) -> TreeNode | None:
     if root is None:
         return None
+
     if key < root.key:
         root.left = delete_node(root.left, key)
     elif key > root.key:
@@ -50,8 +52,9 @@ def delete_node(root: TreeNode | None, key: int) -> TreeNode | None:
             return root.right
         if root.right is None:
             return root.left
-        # 오른쪽 서브트리의 최솟값으로 대체한 뒤 후계자 제거
+
         successor = min_value_node(root.right)
         root.key = successor.key
         root.right = delete_node(root.right, successor.key)
+
     return root

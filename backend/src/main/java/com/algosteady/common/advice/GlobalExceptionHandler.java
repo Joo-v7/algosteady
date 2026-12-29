@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -51,11 +52,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * JSON 및 URL 형식 오류 전달
-     * @param exception 요청 본문 또는 URL 형식 오류
+     * JSON·URL·필수 헤더 입력 오류 전달
+     * @param exception 요청 본문·URL 형식 오류 또는 필수 헤더 누락
      * @return 입력 형식 오류를 설명하는 400 응답
      */
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class, MissingRequestHeaderException.class})
     public ResponseEntity<ErrorResponseDto> handleInput(Exception exception) {
         return ResponseEntity.badRequest().body(ErrorResponseDto.builder()
                 .message("요청 형식과 필수 입력값을 확인해 주세요.")

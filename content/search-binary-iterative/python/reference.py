@@ -11,4 +11,5 @@ def search_binary(key: int, low: int, high: int) -> int:
             low = middle + 1
         else:
             high = middle - 1
+
     return -1

@@ -17,7 +17,6 @@ class Edge:
         self.weight = weight
 
 
-# 아직 선택하지 않은 정점의 최소 거리 조회 제공
 def get_min_vertex(n: int, distance: list[int], selected: list[bool]) -> int:
     vertex = -1
     for candidate in range(n):
@@ -32,16 +31,20 @@ def prim(g: GraphType, start: int, mst: list[Edge | None]) -> int:
     parent = [-1] * g.n
     distance[start] = 0
     count = 0
+
     for _ in range(g.n):
         vertex = get_min_vertex(g.n, distance, selected)
         if vertex == -1 or distance[vertex] == INF:
             return -1
+
         selected[vertex] = True
         if parent[vertex] != -1:
             mst[count] = Edge(parent[vertex], vertex, distance[vertex])
             count += 1
+
         for neighbor in range(g.n):
             if not selected[neighbor] and g.weight[vertex][neighbor] < distance[neighbor]:
                 distance[neighbor] = g.weight[vertex][neighbor]
                 parent[neighbor] = vertex
+
     return count

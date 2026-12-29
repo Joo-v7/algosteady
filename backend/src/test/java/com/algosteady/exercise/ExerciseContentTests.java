@@ -188,6 +188,7 @@ class ExerciseContentTests {
             JsonNode details = jsonMapper.valueToTree(exerciseService.findDetails(exerciseId, "c"));
 
             // then
+            Assertions.assertEquals("c17", details.path("standard").asString());
             Assertions.assertFalse(details.has("reference"));
             Assertions.assertFalse(details.has("harness"));
             JsonNode original = jsonMapper.readTree(content.getSnapshot());

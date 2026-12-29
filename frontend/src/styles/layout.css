@@ -1,4 +1,12 @@
+.app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
 .workspace {
+    flex: 1 0 auto;
+    width: 100%;
     max-width: var(--page-width);
     margin: 0 auto;
     padding: 32px var(--page-gutter);
@@ -52,11 +60,25 @@
     display: flex;
     justify-content: space-between;
     border-top: 1px solid var(--color-line);
-    margin-top: 34px;
+    max-width: calc(var(--page-width) - 2 * var(--page-gutter));
+    width: calc(100% - 2 * var(--page-gutter));
+    margin: auto auto 0;
     padding: 20px 0 24px;
     font-size: 12px;
     color: var(--color-muted);
     gap: 20px;
+}
+
+.mypage-workspace + .workspace-footer {
+    max-width: calc(1120px - 2 * var(--page-gutter));
+}
+
+.workspace-footer a {
+    color: inherit;
+}
+
+.workspace-footer a:hover {
+    color: var(--color-primary);
 }
 
 .site-header {

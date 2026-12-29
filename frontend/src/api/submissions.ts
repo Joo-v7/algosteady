@@ -8,13 +8,13 @@ export interface SubmissionRequest {
     code: string
 }
 
-export function createSubmission(request: SubmissionRequest, signal: AbortSignal) {
+export function createSubmission(request: SubmissionRequest, memberId: string, signal: AbortSignal) {
     return requestApi<{
         submissionId: string
         jobId: string
     }>('/api/submissions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Expected-Member-Id': memberId },
         body: JSON.stringify(request),
         signal,
     })
@@ -31,6 +31,8 @@ export interface SubmissionSummary {
     job: {
         jobId: string
         status: SubmissionStatus
+        exerciseTitle: string
+        preparationStatus: string | null
         passedCriteria: number
         totalCriteria: number
     }
@@ -54,8 +56,18 @@ export interface SubmissionDetails {
     job: Job & { status: SubmissionStatus }
 }
 
-export function getSubmissions(exerciseId: string, page: number, signal: AbortSignal, language = 'c') {
-    return requestApi<SubmissionPage>(`/api/submissions?exerciseId=${encodeURIComponent(exerciseId)}&language=${encodeURIComponent(language)}&page=${page}`, { signal })
+export function getSubmissions(exerciseId: string, page: number, signal: AbortSignal, language = '') {
+    const query = new URLSearchParams({ exerciseId })
+    if (language) {
+        query.set('language', language)
+    }
+    query.set('page', String(page))
+    return requestApi<SubmissionPage>(`/api/submissions?${query}`, { signal })
+}
+
+export function getDailySubmissions(learningDate: string, page: number, signal: AbortSignal) {
+    const query = new URLSearchParams({ learningDate, page: String(page) })
+    return requestApi<SubmissionPage>(`/api/submissions?${query}`, { signal })
 }
 
 export function getSubmission(id: string, signal: AbortSignal) {

@@ -11,6 +11,7 @@ class TreeNode:
 def postorder(root: TreeNode | None) -> None:
     if root is None:
         return
+
     postorder(root.left)
     postorder(root.right)
     print(f"[{root.data}] ", end="")

@@ -1,5 +1,6 @@
 import { requestApi } from './client.ts'
 
+export type Language = 'c' | 'python'
 export type ExerciseCategory = 'stack' | 'queue' | 'deque' | 'linked-list' | 'recursion' | 'tree' | 'heap' | 'hash' | 'set' | 'search' | 'sort' | 'graph' | 'string' | 'trie' | 'exhaustive' | 'backtracking' | 'greedy' | 'dp' | 'two-pointer' | 'sliding-window'
 
 export interface ExerciseGroup {
@@ -21,6 +22,26 @@ export interface PublicExample {
     expected: ExpectedOutput
 }
 
+interface ExerciseContract {
+    problem?: 'fibonacci' | 'knapsack' | 'lcs'
+    capacity?: number
+    circular?: boolean
+    doubly?: boolean
+    storage?: 'array' | 'linked'
+    weighted?: boolean
+    directed?: boolean
+    representation?: 'matrix' | 'list' | 'edges'
+    usableCapacity?: number
+    initialCapacity?: number
+    growthFactor?: number
+}
+
+interface Criterion {
+    id: string
+    title: string
+    description: string
+}
+
 export interface ExerciseSummary {
     id: string
     contentVersion: string
@@ -28,24 +49,8 @@ export interface ExerciseSummary {
     description: string
     category: ExerciseCategory
     languages: string[]
-    contract: {
-        problem?: 'fibonacci' | 'knapsack' | 'lcs'
-        capacity?: number
-        circular?: boolean
-        doubly?: boolean
-        storage?: 'array' | 'linked'
-        weighted?: boolean
-        directed?: boolean
-        representation?: 'matrix' | 'list' | 'edges'
-        usableCapacity?: number
-        initialCapacity?: number
-        growthFactor?: number
-    }
-    criteria: {
-        id: string
-        title: string
-        description: string
-    }[]
+    contract: ExerciseContract
+    criteria: Criterion[]
 }
 
 export interface LearningStep {
@@ -258,8 +263,8 @@ interface ExerciseContent<Category extends ExerciseCategory, Step extends Learni
     title: string
     description: string
     category: Category
-    language: string
-    languages: string[]
+    language: Language
+    languages: Language[]
     standard: string
     starterCode: string
     publicExamples: PublicExample[]
@@ -278,18 +283,7 @@ interface ExerciseContent<Category extends ExerciseCategory, Step extends Learni
             description: string
         }[]
     }
-    contract: {
-        problem?: 'fibonacci' | 'knapsack' | 'lcs'
-        capacity?: number
-        circular?: boolean
-        doubly?: boolean
-        storage?: 'array' | 'linked'
-        weighted?: boolean
-        directed?: boolean
-        representation?: 'matrix' | 'list' | 'edges'
-        usableCapacity?: number
-        initialCapacity?: number
-        growthFactor?: number
+    contract: ExerciseContract & {
         scope: string
         functions: {
             name: string
@@ -297,11 +291,7 @@ interface ExerciseContent<Category extends ExerciseCategory, Step extends Learni
             behavior: string
         }[]
     }
-    criteria: {
-        id: string
-        title: string
-        description: string
-    }[]
+    criteria: Criterion[]
 }
 
 export function getExercises(signal: AbortSignal) {

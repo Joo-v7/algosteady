@@ -12,6 +12,7 @@ def insert_first(head: ListNode | None, value: int) -> ListNode:
     if head is None:
         node.link = node
         return node
+
     node.link = head.link
     head.link = node
     return head
@@ -30,6 +31,7 @@ def insert_last(head: ListNode | None, value: int) -> ListNode:
 def print_list(head: ListNode | None) -> None:
     if head is None:
         return
+
     first = head.link
     node = first
     while True:

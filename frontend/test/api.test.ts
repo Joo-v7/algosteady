@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { getSubmissions } from '../src/api/submissions.ts'
+import { withdrawMember } from '../src/api/auth.ts'
+import { createSubmission, getDailySubmissions, getSubmissions } from '../src/api/submissions.ts'
 import { createRun } from '../src/api/runs.ts'
 import { ApiError, requestApi } from '../src/api/client.ts'
 
@@ -76,6 +77,25 @@ test('변경 요청마다 현재 세션의 CSRF 토큰을 받고 기존 헤더·
     assert.equal(requests[2].headers.get('X-CSRF-TOKEN'), 'token-3')
 })
 
+test('탈퇴와 제출은 화면의 회원 ID를 CSRF 헤더와 함께 보낸다', async context => {
+    const requests: string[] = []
+    context.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+        if (url === '/api/auth/csrf') {
+            return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'token' })
+        }
+        const headers = new Headers(options.headers)
+        assert.equal(headers.get('X-Expected-Member-Id'), 'member-a')
+        assert.equal(headers.get('X-CSRF-TOKEN'), 'token')
+        requests.push(`${options.method} ${url}`)
+        return new Response(null, { status: 204 })
+    })
+
+    const source = { exerciseId: 'stack-array', contentVersion: '1', language: 'c', code: 'code' }
+    await createSubmission(source, 'member-a', new AbortController().signal)
+    await withdrawMember('member-a')
+    assert.deepEqual(requests, ['POST /api/submissions', 'DELETE /api/auth/me'])
+})
+
 test('CSRF 토큰 조회 실패 시 변경 요청을 보내지 않는다', async context => {
     const calls: string[] = []
     context.mock.method(globalThis, 'fetch', async (url: string) => {
@@ -102,5 +122,21 @@ test('제출 기록은 선택한 언어와 0부터 시작하는 서버 페이지
     assert.deepEqual(requests, [
         '/api/submissions?exerciseId=stack-array&language=python&page=0',
         '/api/submissions?exerciseId=stack-array&language=python&page=2'
+    ])
+})
+
+test('전체 언어는 언어 조건을 생략하고 학습일 조회에는 과제 조건을 보내지 않는다', async context => {
+    const requests: string[] = []
+    context.mock.method(globalThis, 'fetch', async (url: string) => {
+        requests.push(url)
+        return Response.json({ content: [], totalPages: 0 })
+    })
+
+    const { signal } = new AbortController()
+    await getSubmissions('sort-quick', 0, signal)
+    await getDailySubmissions('2026-12-29', 1, signal)
+    assert.deepEqual(requests, [
+        '/api/submissions?exerciseId=sort-quick&page=0',
+        '/api/submissions?learningDate=2026-12-29&page=1'
     ])
 })

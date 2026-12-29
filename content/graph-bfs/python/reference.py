@@ -9,7 +9,6 @@ class GraphType:
         self.adj_mat = [[0] * MAX_VERTICES for _ in range(MAX_VERTICES)]
 
 
-# 순회 학습에 필요한 그래프 생성 연산 제공
 def init_graph(g: GraphType) -> None:
     g.n = 0
     g.adj_mat = [[0] * MAX_VERTICES for _ in range(MAX_VERTICES)]
@@ -35,6 +34,7 @@ def bfs_mat(g: GraphType, v: int) -> None:
     visited[v] = True
     print(v, end=" ")
     queue = deque([v])
+
     while queue:
         vertex = queue.popleft()
         for neighbor in range(g.n):

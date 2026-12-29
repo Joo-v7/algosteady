@@ -37,9 +37,11 @@ void add_front(LinkedDequeType *q, element item)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->data = item;
     node->llink = NULL;
     node->rlink = q->front;
+
     if (is_empty(q)) q->rear = node;
     else q->front->llink = node;
     q->front = node;
@@ -52,9 +54,11 @@ void add_rear(LinkedDequeType *q, element item)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->data = item;
     node->llink = q->rear;
     node->rlink = NULL;
+
     if (is_empty(q)) q->front = node;
     else q->rear->rlink = node;
     q->rear = node;
@@ -66,11 +70,13 @@ element delete_front(LinkedDequeType *q)
         fprintf(stderr, "덱 공백 에러\n");
         exit(1);
     }
+
     DequeNode *removed = q->front;
     element item = removed->data;
     q->front = removed->rlink;
     if (q->front == NULL) q->rear = NULL;
     else q->front->llink = NULL;
+
     free(removed);
     return item;
 }
@@ -81,11 +87,13 @@ element delete_rear(LinkedDequeType *q)
         fprintf(stderr, "덱 공백 에러\n");
         exit(1);
     }
+
     DequeNode *removed = q->rear;
     element item = removed->data;
     q->rear = removed->llink;
     if (q->rear == NULL) q->front = NULL;
     else q->rear->rlink = NULL;
+
     free(removed);
     return item;
 }

@@ -4,7 +4,9 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import type { Member } from '../../api/auth'
 import { getExercise, getExerciseGroups } from '../../api/exercises'
 import type { ExerciseDetails, ExerciseGroup } from '../../api/exercises'
+import LanguageSelect from '../../components/LanguageSelect'
 import { getExercisePresentation } from '../../presentation/exercisePresentation'
+import { formatLanguageStandard, isLanguage } from '../../presentation/languagePresentation'
 import ExerciseWorkspace from './ExerciseWorkspace'
 
 export default function ExercisePage({ member }: { member: Member | null }) {
@@ -19,7 +21,8 @@ interface ExerciseContentProps {
 
 function ExerciseContent({ exerciseId, member }: ExerciseContentProps) {
     const [searchParams, setSearchParams] = useSearchParams()
-    const language = searchParams.get('language') ?? 'c'
+    const requestedLanguage = searchParams.get('language') ?? 'c'
+    const language = isLanguage(requestedLanguage) ? requestedLanguage : 'c'
     const activeTab = searchParams.get('tab') === 'training' ? 'training' : 'learning'
     const learningTab = useRef<HTMLButtonElement>(null)
     const practiceTab = useRef<HTMLButtonElement>(null)
@@ -30,6 +33,7 @@ function ExerciseContent({ exerciseId, member }: ExerciseContentProps) {
         language: string
         message: string
     } | null>(null)
+    const [retryCount, setRetryCount] = useState(0)
     const [stepIndex, setStepIndex] = useState(0)
     const contentError = failure?.language === language ? failure.message : ''
 
@@ -68,7 +72,12 @@ function ExerciseContent({ exerciseId, member }: ExerciseContentProps) {
                 }
             })
         return () => controller.abort()
-    }, [exerciseId, language])
+    }, [exerciseId, language, retryCount])
+
+    function retryContent() {
+        setFailure(null)
+        setRetryCount(count => count + 1)
+    }
 
     // 학습·실습 탭 선택을 URL에 반영
     function handleTabChange(tab: 'learning' | 'training') {
@@ -94,6 +103,7 @@ function ExerciseContent({ exerciseId, member }: ExerciseContentProps) {
 
     function handleLanguageChange(nextLanguage: string) {
         const params = new URLSearchParams(searchParams)
+        setFailure(null)
         params.set('language', nextLanguage)
         setSearchParams(params)
     }
@@ -104,13 +114,14 @@ function ExerciseContent({ exerciseId, member }: ExerciseContentProps) {
                 <section className="panel unavailable-page">
                     <h1>{contentError || '학습 내용을 불러오는 중입니다.'}</h1>
                     <p>학습 목록에서 학습할 항목을 선택해 주세요.</p>
+                    {contentError && <button className="secondary-button" onClick={retryContent}>다시 시도</button>}
                     <Link className="primary-button" to="/exercises">학습 목록으로</Link>
                 </section>
             </main>
         )
     }
 
-    const languageLabel = exercise.language === 'python' ? 'Python 3.14' : 'C17'
+    const languageLabel = formatLanguageStandard(exercise.language, exercise.standard)
     const languageChanging = exercise.language !== language
     const presentation = getExercisePresentation(exercise)
     const categoryGroup = exerciseGroups.find(group => group.categories.includes(exercise.category))
@@ -131,26 +142,25 @@ function ExerciseContent({ exerciseId, member }: ExerciseContentProps) {
             </div>
             <section className="exercise-heading">
                 <div>
-                    <h1>
-                        {exercise.title}
-                        <span className="language-badge">{languageLabel}</span>
-                    </h1>
+                    <div className="exercise-title">
+                        <h1>{exercise.title}</h1>
+                        <LanguageSelect
+                            label="구현 언어"
+                            value={language}
+                            options={exercise.languages}
+                            onChange={handleLanguageChange}
+                        />
+                        {languageChanging && !contentError && <span className="language-status" role="status">불러오는 중…</span>}
+                    </div>
+                    {contentError && (
+                        <div className="language-status" role="alert">
+                            {contentError} 현재 {languageLabel} 코드를 표시하고 있습니다.
+                            <button className="secondary-button" onClick={retryContent}>다시 시도</button>
+                        </div>
+                    )}
                     <p>{presentation.introduction}</p>
                 </div>
-                <div className="language-switch">
-                    <label className="language-select">
-                        <span className="sr-only">구현 언어</span>
-                        <span className="catalog-select">
-                            <select aria-label="구현 언어" value={language} onChange={event => handleLanguageChange(event.target.value)}>
-                                {exercise.languages.map(item => <option key={item} value={item}>{item === 'python' ? 'Python 3.14' : 'C17'}</option>)}
-                            </select>
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
-                        </span>
-                    </label>
-                    {languageChanging && !contentError && <span className="language-status" role="status">불러오는 중…</span>}
-                    {contentError && <span className="language-status" role="alert">{contentError}</span>}
-                </div>
-                <Link className="primary-button" to={`/exercises/${exerciseId}/submissions?language=${exercise.language}`}>제출 기록</Link>
+                <Link className="primary-button" to={`/exercises/${exerciseId}/submissions`}>제출 기록</Link>
             </section>
 
             {/* 학습·실습 탭 */}
@@ -199,9 +209,6 @@ function ExerciseContent({ exerciseId, member }: ExerciseContentProps) {
                 stepIndex={stepIndex}
                 onStepChange={setStepIndex}
             />
-            <footer className="workspace-footer">
-                <span>AlgoSteady · {languageLabel} 구현 실습</span>
-            </footer>
         </main>
     )
 }

@@ -9,10 +9,9 @@ class Item:
 
 
 def knapsack_01(items: list[Item], n: int, capacity: int, table: list[list[int]]) -> int:
-    # 물건이 없는 기저 행 초기화
     for weight in range(capacity + 1):
         table[0][weight] = 0
-    # 이전 행에서 제외·포함한 가치를 비교해 현재 행 저장
+
     for index in range(1, n + 1):
         for weight in range(capacity + 1):
             best = table[index - 1][weight]
@@ -21,4 +20,5 @@ def knapsack_01(items: list[Item], n: int, capacity: int, table: list[list[int]]
                 if included > best:
                     best = included
             table[index][weight] = best
+
     return table[n][capacity]

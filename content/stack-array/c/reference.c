@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// ===== 스택 코드의 시작 =====
 #define MAX_STACK_SIZE 100
 
 typedef int element;
@@ -10,25 +9,21 @@ typedef struct {
     int top;
 } StackType;
 
-// 스택 초기화 함수
 void init_stack(StackType *s)
 {
     s->top = -1;
 }
 
-// 공백 상태 검출 함수
 int is_empty(StackType *s)
 {
     return (s->top == -1);
 }
 
-// 포화 상태 검출 함수
 int is_full(StackType *s)
 {
     return (s->top == (MAX_STACK_SIZE - 1));
 }
 
-// 삽입함수
 void push(StackType *s, element item)
 {
     if (is_full(s)) {
@@ -38,7 +33,6 @@ void push(StackType *s, element item)
     else s->data[++(s->top)] = item;
 }
 
-// 삭제함수
 element pop(StackType *s)
 {
     if (is_empty(s)) {
@@ -48,7 +42,6 @@ element pop(StackType *s)
     else return s->data[(s->top)--];
 }
 
-// 피크함수
 element peek(StackType *s)
 {
     if (is_empty(s)) {
@@ -57,4 +50,3 @@ element peek(StackType *s)
     }
     else return s->data[s->top];
 }
-// ===== 스택 코드의 끝 =====

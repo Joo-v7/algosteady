@@ -36,8 +36,10 @@ void enqueue(LinkedQueueType *q, element item)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->data = item;
     node->link = NULL;
+
     if (is_empty(q)) {
         q->front = node;
         q->rear = node;
@@ -53,10 +55,12 @@ element dequeue(LinkedQueueType *q)
         fprintf(stderr, "큐 공백 에러\n");
         exit(1);
     }
+
     QueueNode *removed = q->front;
     element item = removed->data;
     q->front = removed->link;
     if (q->front == NULL) q->rear = NULL;
+
     free(removed);
     return item;
 }

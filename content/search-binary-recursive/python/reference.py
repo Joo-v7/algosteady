@@ -5,6 +5,7 @@ values = [0] * MAX_SIZE
 def search_binary(key: int, low: int, high: int) -> int:
     if low > high:
         return -1
+
     middle = (low + high) // 2
     if key == values[middle]:
         return middle

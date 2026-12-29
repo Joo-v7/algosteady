@@ -9,7 +9,6 @@ typedef struct {
     int top;
 } StackType;
 
-// 초기 용량 1의 빈 스택 생성
 void init_stack(StackType *s)
 {
     s->top = -1;
@@ -31,7 +30,6 @@ int is_full(StackType *s)
     return (s->top == s->capacity - 1);
 }
 
-// 공간이 부족하면 기존 값을 보존하면서 용량을 2배로 확장
 void push(StackType *s, element item)
 {
     if (is_full(s)) {
@@ -40,9 +38,11 @@ void push(StackType *s, element item)
             fprintf(stderr, "메모리 할당 오류\n");
             exit(1);
         }
+
         s->data = data;
         s->capacity *= 2;
     }
+
     s->data[++(s->top)] = item;
 }
 

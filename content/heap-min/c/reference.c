@@ -23,6 +23,7 @@ void insert_min_heap(HeapType *h, element item)
         fprintf(stderr, "힙 포화 오류\n");
         exit(1);
     }
+
     int i = ++(h->heap_size);
     while (i != 1 && item.key < h->heap[i / 2].key) {
         h->heap[i] = h->heap[i / 2];
@@ -37,17 +38,21 @@ element delete_min_heap(HeapType *h)
         fprintf(stderr, "힙 공백 오류\n");
         exit(1);
     }
+
     element item = h->heap[1];
     element temp = h->heap[(h->heap_size)--];
     int parent = 1;
     int child = 2;
+
     while (child <= h->heap_size) {
         if (child < h->heap_size && h->heap[child].key > h->heap[child + 1].key) child++;
         if (temp.key <= h->heap[child].key) break;
+
         h->heap[parent] = h->heap[child];
         parent = child;
         child *= 2;
     }
+
     h->heap[parent] = temp;
     return item;
 }

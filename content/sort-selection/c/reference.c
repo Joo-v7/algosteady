@@ -11,6 +11,7 @@ void selection_sort(int list[], int n)
                 min = j;
             }
         }
+
         int temp = list[i];
         list[i] = list[min];
         list[min] = temp;

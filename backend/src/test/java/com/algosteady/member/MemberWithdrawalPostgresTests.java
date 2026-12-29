@@ -141,7 +141,7 @@ class MemberWithdrawalPostgresTests {
         entityManager.clear();
 
         // when
-        mockMvc.perform(delete("/api/auth/me").session(currentSession).with(oauth2Login().oauth2User(user)).with(csrf()))
+        mockMvc.perform(delete("/api/auth/me").header("X-Expected-Member-Id", memberId.toString()).session(currentSession).with(oauth2Login().oauth2User(user)).with(csrf()))
                 .andExpect(status().isNoContent())
                 .andExpect(cookie().maxAge("ALGOSTEADY_SESSION", 0));
         entityManager.clear();
@@ -201,6 +201,18 @@ class MemberWithdrawalPostgresTests {
         // when / then
         mockMvc.perform(post("/api/submissions").with(oauth2Login().oauth2User(user)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("탈퇴 화면의 회원이 누락되거나 세션과 다르면 두 계정을 모두 유지합니다.")
+    void withdraw_fail_whenMemberMissingOrChanged() throws Exception {
+        // when / then
+        mockMvc.perform(delete("/api/auth/me").with(oauth2Login().oauth2User(user)).with(csrf()))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/api/auth/me").header("X-Expected-Member-Id", otherMemberId.toString()).with(oauth2Login().oauth2User(user)).with(csrf()))
+                .andExpect(status().isConflict());
+        Assertions.assertTrue(memberRepository.existsById(memberId));
+        Assertions.assertTrue(memberRepository.existsById(otherMemberId));
     }
 
     @Test

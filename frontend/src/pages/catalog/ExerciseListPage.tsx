@@ -14,6 +14,7 @@ function ExerciseListPage() {
     const [exercises, setExercises] = useState<ExerciseSummary[] | null>(null)
     const [exerciseGroups, setExerciseGroups] = useState<ExerciseGroup[]>([])
     const [error, setError] = useState('')
+    const [dailyError, setDailyError] = useState('')
     const [dailyLearning, setDailyLearning] = useState<DailyLearning | null>(null)
     const [searchParams, setSearchParams] = useSearchParams()
     const location = useLocation()
@@ -25,12 +26,24 @@ function ExerciseListPage() {
     useEffect(() => {
         const controller = new AbortController()
 
-        Promise.all([getExercises(controller.signal), getExerciseGroups(controller.signal), getDailyLearning(controller.signal)])
-            .then(([result, groups, daily]) => {
+        // 추천 조회가 지연되거나 실패해도 일반 목록과 검색은 사용 가능
+        getDailyLearning(controller.signal)
+            .then(daily => {
+                if (!controller.signal.aborted) {
+                    setDailyLearning(daily)
+                }
+            })
+            .catch(error => {
+                if (!controller.signal.aborted) {
+                    setDailyError(error.message)
+                }
+            })
+
+        Promise.all([getExercises(controller.signal), getExerciseGroups(controller.signal)])
+            .then(([result, groups]) => {
                 if (!controller.signal.aborted) {
                     setExercises(result)
                     setExerciseGroups(groups)
-                    setDailyLearning(daily)
                 }
             })
             .catch(error => {
@@ -103,7 +116,8 @@ function ExerciseListPage() {
             <section className="daily-learning" aria-labelledby="daily-learning-heading">
                 <h1 id="daily-learning-heading" className="home-section-title">오늘의 학습</h1>
                 {error && <p className="home-message" role="alert">{error}</p>}
-                {!error && exercises === null && <p className="home-message" role="status">학습 목록을 불러오는 중입니다.</p>}
+                {!error && dailyError && <p className="home-message" role="alert">{dailyError}</p>}
+                {!error && !dailyError && (!exercises || !dailyLearning) && <p className="home-message" role="status">오늘의 학습을 불러오는 중입니다.</p>}
                 {dailyExercise && <ExerciseCard exercise={dailyExercise} featured dailyCompleted={dailyLearning?.completed} dailyAttempted={dailyLearning?.attempted} />}
                 {!error && exercises?.length === 0 && <p className="home-message">등록된 학습이 없습니다.</p>}
             </section>
@@ -120,6 +134,7 @@ function ExerciseListPage() {
                         onSearch={handleSearch}
                     />
                 </div>
+                {!error && exercises === null && <p className="home-message" role="status">학습 목록을 불러오는 중입니다.</p>}
                 {!error && exercises !== null && filtered.length === 0 && <p className="home-message" role="status">검색 결과가 없습니다.</p>}
                 <div className="exercise-list" aria-label="학습 카드">
                     {visibleExercises.map(exercise => <ExerciseCard exercise={exercise} key={exercise.id} />)}
@@ -129,9 +144,6 @@ function ExerciseListPage() {
                 )}
             </section>
 
-            <footer className="workspace-footer">
-                <span>AlgoSteady · C / Python</span>
-            </footer>
         </main>
     )
 }

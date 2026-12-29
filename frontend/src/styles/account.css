@@ -78,22 +78,26 @@
 }
 
 .learning-summary,
-.learning-history {
+.learning-history,
+.mypage-workspace .submission-history {
     padding: 32px;
     margin-top: 24px;
 }
 
-.learning-summary h2,
-.learning-history h2 {
+.mypage-workspace h2 {
     text-align: center;
+}
+
+.mypage-workspace .submission-history h2 {
+    margin-bottom: 12px;
 }
 
 .learning-stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 16px;
     text-align: center;
-    margin: 28px 0;
+    margin: 28px 0 0;
 }
 
 .learning-stats dt {
@@ -121,13 +125,6 @@
     font-size: 14px;
 }
 
-.learning-note {
-    color: var(--color-muted);
-    font-size: 13px;
-    text-align: center;
-    line-height: 1.7;
-}
-
 .learning-year {
     display: flex;
     justify-content: center;
@@ -137,6 +134,7 @@
 }
 
 .learning-calendar-scroll {
+    position: relative;
     overflow-x: auto;
     padding: 4px;
 }
@@ -174,8 +172,13 @@
     display: inline-block;
     width: 14px;
     height: 14px;
+    padding: 0;
     border-radius: 3px;
     background: var(--color-line);
+}
+
+.learning-day.is-attempted {
+    background: #f4c84d;
 }
 
 .learning-day.is-completed {
@@ -190,13 +193,15 @@
     visibility: hidden;
 }
 
-a.learning-day:hover,
-a.learning-day:focus-visible {
+button.learning-day:hover,
+button.learning-day:focus-visible,
+button.learning-day[aria-pressed="true"] {
     outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
+    outline-offset: 1px;
 }
 
 .learning-legend {
+    margin-top: 8px;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -207,12 +212,14 @@ a.learning-day:focus-visible {
 
 @media (max-width: 600px) {
     .learning-summary,
-    .learning-history {
+    .learning-history,
+    .mypage-workspace .submission-history {
         padding: 20px 16px;
     }
 
     .learning-stats {
-        gap: 8px;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px 8px;
     }
 
     .learning-stats dd {

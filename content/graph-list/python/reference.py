@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-
 MAX_VERTICES = 50
 
 
@@ -32,11 +31,13 @@ def insert_vertex(g: GraphType) -> None:
 def insert_edge(g: GraphType, u: int, v: int) -> None:
     if not 0 <= u < g.n or not 0 <= v < g.n or u == v:
         raise ValueError("간선의 정점 오류")
+
     node = g.adj_list[u]
     while node is not None:
         if node.vertex == v:
             return
         node = node.link
+
     g.adj_list[u] = GraphNode(v, g.adj_list[u])
     g.adj_list[v] = GraphNode(u, g.adj_list[v])
 

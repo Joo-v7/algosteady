@@ -24,6 +24,7 @@ TreeNode *new_node(int item)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->key = item;
     node->left = NULL;
     node->right = NULL;
@@ -33,6 +34,7 @@ TreeNode *new_node(int item)
 TreeNode *insert_node(TreeNode *node, int key)
 {
     if (node == NULL) return new_node(key);
+
     if (key < node->key) node->left = insert_node(node->left, key);
     else if (key > node->key) node->right = insert_node(node->right, key);
     return node;
@@ -48,6 +50,7 @@ TreeNode *min_value_node(TreeNode *node)
 TreeNode *delete_node(TreeNode *root, int key)
 {
     if (root == NULL) return root;
+
     if (key < root->key) root->left = delete_node(root->left, key);
     else if (key > root->key) root->right = delete_node(root->right, key);
     else {
@@ -61,9 +64,11 @@ TreeNode *delete_node(TreeNode *root, int key)
             free(root);
             return next;
         }
+
         TreeNode *next = min_value_node(root->right);
         root->key = next->key;
         root->right = delete_node(root->right, next->key);
     }
+
     return root;
 }

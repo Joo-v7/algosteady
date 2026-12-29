@@ -14,6 +14,7 @@ export function getDailyLearning(signal: AbortSignal) {
 export interface LearningHistoryDay {
     learningDate: string
     submissionId: string | null
+    solvedCount: number
 }
 
 export interface LearningHistory {
@@ -21,8 +22,10 @@ export interface LearningHistory {
     completedToday: boolean
     currentStreak: number
     totalCompletedDays: number
+    totalSolvedExercises: number
     year: number
     days: LearningHistoryDay[]
+    attemptedDates: string[]
 }
 
 export function getLearningHistory(year: string, signal: AbortSignal) {

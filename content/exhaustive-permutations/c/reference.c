@@ -18,8 +18,10 @@ void generate_permutations(int n, int r, int depth, int selected[], int used[])
         print_sequence(selected, r);
         return;
     }
+
     for (int value = 1; value <= n; value++) {
         if (used[value]) continue;
+
         selected[depth] = value;
         used[value] = 1;
         generate_permutations(n, r, depth + 1, selected, used);

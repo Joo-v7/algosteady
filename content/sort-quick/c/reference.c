@@ -18,6 +18,7 @@ int partition(int list[], int left, int right)
         if (low >= high) {
             break;
         }
+
         int temp = list[low];
         list[low] = list[high];
         list[high] = temp;

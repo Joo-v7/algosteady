@@ -6,6 +6,7 @@ def merge(values: list[int], left: int, mid: int, right: int) -> None:
     first = left
     second = mid + 1
     target = left
+
     while first <= mid and second <= right:
         if values[first] <= values[second]:
             buffer[target] = values[first]
@@ -14,6 +15,7 @@ def merge(values: list[int], left: int, mid: int, right: int) -> None:
             buffer[target] = values[second]
             second += 1
         target += 1
+
     while first <= mid:
         buffer[target] = values[first]
         first += 1
@@ -22,6 +24,7 @@ def merge(values: list[int], left: int, mid: int, right: int) -> None:
         buffer[target] = values[second]
         second += 1
         target += 1
+
     for index in range(left, right + 1):
         values[index] = buffer[index]
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 class StackNode:
     def __init__(self, data: int, link: StackNode | None = None):
         self.data = data

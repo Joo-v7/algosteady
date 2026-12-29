@@ -9,6 +9,7 @@ def generate_combinations(n: int, r: int, start: int, depth: int, selected: list
     if depth == r:
         print_sequence(selected, r)
         return
+
     for value in range(start, n + 1):
         selected[depth] = value
         generate_combinations(n, r, value + 1, depth + 1, selected)

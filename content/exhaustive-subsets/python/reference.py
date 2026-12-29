@@ -13,9 +13,10 @@ def generate_subsets(n: int, index: int, selected: list[int]) -> None:
                 values.append(value)
         print_sequence(values, len(values))
         return
-    # 현재 원소 제외 → 포함 → 선택 상태 복구
+
     selected[index] = 0
     generate_subsets(n, index + 1, selected)
+
     selected[index] = 1
     generate_subsets(n, index + 1, selected)
     selected[index] = 0

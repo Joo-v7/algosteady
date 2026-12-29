@@ -2,6 +2,7 @@ def partition(values: list[int], left: int, right: int) -> int:
     pivot = values[left]
     low = left + 1
     high = right
+
     while True:
         while low <= right and values[low] < pivot:
             low += 1
@@ -9,9 +10,11 @@ def partition(values: list[int], left: int, right: int) -> int:
             high -= 1
         if low >= high:
             break
+
         values[low], values[high] = values[high], values[low]
         low += 1
         high -= 1
+
     values[left], values[high] = values[high], values[left]
     return high
 

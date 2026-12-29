@@ -15,6 +15,7 @@ ListNode *insert_first(ListNode *head, element value)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     p->data = value;
     p->link = head;
     return p;
@@ -27,6 +28,7 @@ ListNode *insert(ListNode *head, ListNode *pre, element value)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     p->data = value;
     p->link = pre->link;
     pre->link = p;

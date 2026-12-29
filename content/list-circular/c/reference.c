@@ -15,6 +15,7 @@ ListNode *insert_first(ListNode *head, element value)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->data = value;
     if (head == NULL) {
         head = node;
@@ -23,6 +24,7 @@ ListNode *insert_first(ListNode *head, element value)
         node->link = head->link;
         head->link = node;
     }
+
     return head;
 }
 
@@ -33,6 +35,7 @@ ListNode *insert_last(ListNode *head, element value)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->data = value;
     if (head == NULL) {
         head = node;
@@ -42,12 +45,14 @@ ListNode *insert_last(ListNode *head, element value)
         head->link = node;
         head = node;
     }
+
     return head;
 }
 
 void print_list(ListNode *head)
 {
     if (head == NULL) return;
+
     ListNode *first = head->link;
     ListNode *p = first;
     do {

@@ -33,6 +33,7 @@ export function useCodeExecution(exercise: ExerciseDetails, memberId: string | u
     const [exampleResult, setExampleResult] = useState<ExecutionResult | null>(null)
     const [error, setError] = useState('')
     const [gradingError, setGradingError] = useState('')
+    const [submissionError, setSubmissionError] = useState('')
     const [storageError, setStorageError] = useState('')
     const [sending, setSending] = useState(false)
     const request = useRef<AbortController | null>(null)
@@ -105,10 +106,6 @@ export function useCodeExecution(exercise: ExerciseDetails, memberId: string | u
         if (busy || languageChanging) {
             return
         }
-        if (action.kind === 'GRADING' && !storageKey) {
-            navigate('/login')
-            return
-        }
 
         const controller = new AbortController()
         request.current = controller
@@ -117,6 +114,7 @@ export function useCodeExecution(exercise: ExerciseDetails, memberId: string | u
         setSending(true)
         setKind(action.kind)
         setError('')
+        setSubmissionError('')
         setExampleResult(null)
 
         try {
@@ -140,13 +138,19 @@ export function useCodeExecution(exercise: ExerciseDetails, memberId: string | u
                 return
             }
 
+            if (!memberId || !storageKey) {
+                navigate('/login')
+                return
+            }
+
+            // 접수에 성공한 뒤에만 기존 채점 결과와 복구 ID를 교체
+            const response = await createSubmission(source, memberId, signal)
+            if (signal.aborted) {
+                return
+            }
             setGradingJob(null)
             setGradingError('')
             setStorageError('')
-            const response = await createSubmission(source, signal)
-            if (signal.aborted || !storageKey) {
-                return
-            }
             setJobId(response.jobId)
             try {
                 localStorage.setItem(storageKey, response.jobId)
@@ -162,10 +166,11 @@ export function useCodeExecution(exercise: ExerciseDetails, memberId: string | u
                 return
             }
             const message = cause instanceof Error ? cause.message : '실행 요청을 보내지 못했습니다.'
-            setError(message)
             if (action.kind === 'GRADING') {
-                setGradingError(message)
+                setSubmissionError(`제출 요청에 실패했습니다. ${message}`)
+                return
             }
+            setError(message)
         } finally {
             if (!signal.aborted) {
                 setSending(false)
@@ -173,6 +178,9 @@ export function useCodeExecution(exercise: ExerciseDetails, memberId: string | u
         }
     }
 
-    const result = kind === 'RUN' ? exampleResult : gradingJob
-    return { execute, kind, busy, result, error, gradingJob, gradingError, storageError }
+    let result = kind === 'RUN' ? exampleResult : gradingJob
+    if (sending) {
+        result = null
+    }
+    return { execute, kind, busy, result, error, gradingJob, gradingError, submissionError, storageError }
 }

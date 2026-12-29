@@ -14,6 +14,7 @@ TreeNode *create_node(int data, TreeNode *left, TreeNode *right)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->data = data;
     node->left = left;
     node->right = right;

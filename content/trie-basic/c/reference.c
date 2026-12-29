@@ -56,16 +56,18 @@ int delete_word(TrieNode *root, const char *word)
         root->is_end = 0;
         return 1;
     }
+
     int index = *word - 'a';
     TrieNode *child = root->children[index];
     if (child == NULL) return 0;
+
     int removed = delete_word(child, word + 1);
 
-    // 다른 단어에서 사용하지 않는 접미 경로만 해제
     if (removed && !child->is_end && !has_children(child)) {
         free(child);
         root->children[index] = NULL;
     }
+
     return removed;
 }
 

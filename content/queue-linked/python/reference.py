@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 class QueueNode:
     def __init__(self, data: int, link: QueueNode | None = None):
         self.data = data
@@ -37,6 +38,7 @@ def enqueue(q: LinkedQueueType, item: int) -> None:
 def dequeue(q: LinkedQueueType) -> int:
     if is_empty(q):
         raise IndexError("큐가 비어 있습니다.")
+
     item = q.front.data
     q.front = q.front.link
     if q.front is None:

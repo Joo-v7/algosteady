@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ExerciseDetails } from '../../../api/exercises'
+import { formatStepText, languages } from '../../../presentation/languagePresentation'
 import ArraySequenceDiagram from './ArraySequenceDiagram'
 import LinkedSequenceDiagram from './LinkedSequenceDiagram'
 import SortDiagram from './SortDiagram'
@@ -28,8 +29,14 @@ export default function LearningVisualization({ exercise, stepIndex }: {
     let details: ReactNode
     let trace: string[] | undefined
     let traceLabel = '누적 출력'
-    const nullLabel = exercise.language === 'python' ? 'None' : 'NULL'
+    const nullLabel = languages[exercise.language].nullLabel
     const step = exercise.learning.steps[stepIndex]
+
+    const formatText = (text: string) => formatStepText(text, exercise.language, exercise.category)
+    let resultLabel: string | number = step.result ?? '—'
+    if (typeof step.result === 'string') {
+        resultLabel = formatText(step.result)
+    }
 
     // 과제 분류에 맞는 그림·현재 값·실행 과정 선택
     switch (exercise.category) {
@@ -83,7 +90,8 @@ export default function LearningVisualization({ exercise, stepIndex }: {
         }
         case 'backtracking': {
             const step = exercise.learning.steps[stepIndex]
-            diagram = <NQueenDiagram step={step} />
+            const columns = formatText(`{${step.queens.join(', ')}}`)
+            diagram = <NQueenDiagram step={step} columnsLabel={columns} />
             details = (
                 <>
                     <span>다음 행 <strong>{step.row === step.size ? '완성' : step.row}</strong></span>
@@ -172,7 +180,7 @@ export default function LearningVisualization({ exercise, stepIndex }: {
         }
         case 'two-pointer': {
             const step = exercise.learning.steps[stepIndex]
-            diagram = <TwoPointerDiagram step={step} />
+            diagram = <TwoPointerDiagram step={step} resultLabel={resultLabel} />
             details = (
                 <>
                     <span>목표 합 <strong>{step.target}</strong></span>
@@ -290,42 +298,27 @@ export default function LearningVisualization({ exercise, stepIndex }: {
         }
     }
 
-    // 공통 시각화 설명을 선택한 언어의 변수 표기로 표시
-    let traceText = trace?.join('\n').replaceAll('NULL', nullLabel)
-    let stepDescription = (step.description ?? exercise.learning.operations.find(operation => operation.function === step.operation)?.description)?.replaceAll('NULL', nullLabel)
-    if (exercise.language === 'python' && (exercise.category === 'sort' || exercise.category === 'search')) {
-        traceText = traceText?.replace(/\blist\b/g, 'values').replace(/\bsorted\b/g, 'buffer')
-        stepDescription = stepDescription?.replace(/\blist\b/g, 'values').replace(/\bsorted\b/g, 'buffer')
-    }
-    if (exercise.language === 'python' && exercise.category === 'graph') {
-        traceText = traceText?.replaceAll('g->', 'g.').replace(/\benqueue\(/g, 'queue.append(').replaceAll('dequeue()', 'queue.popleft()')
-        stepDescription = stepDescription?.replaceAll('g->', 'g.')
-    }
-    if (exercise.language === 'python' && exercise.category === 'two-pointer') {
-        traceText = traceText?.replaceAll('{', '(').replaceAll('}', ')')
-        stepDescription = stepDescription?.replaceAll('{', '(').replaceAll('}', ')')
-    }
-    let resultLabel: string | number
-    if (typeof step.result !== 'string') {
-        resultLabel = step.result ?? '—'
-    } else if (exercise.language === 'python' && exercise.category === 'two-pointer') {
-        resultLabel = step.result.replaceAll('{', '(').replaceAll('}', ')')
+    const description = step.description ?? exercise.learning.operations.find(operation => operation.function === step.operation)?.description
+    let operation: string
+    if (exercise.category === 'tree' && step.operation === 'root') {
+        operation = `root = ${nullLabel}`
     } else {
-        resultLabel = step.result.replaceAll('NULL', nullLabel)
+        const argument = formatText(String(step.argument ?? ''))
+        operation = `${step.operation}(${argument})`
     }
     const linked = exercise.category === 'linked-list' || (['queue', 'deque', 'stack'].includes(exercise.category) && exercise.contract.storage === 'linked')
     return (
         <div className="simulation" data-category={linked ? 'linked-list' : exercise.category} data-circular={exercise.category === 'linked-list' && Boolean(exercise.contract.circular)} data-doubly={linked && Boolean(exercise.contract.doubly)}>
             {diagram}
-            {trace && <pre className="tree-output" aria-label={traceLabel}>{traceText}</pre>}
+            {trace && <pre className="tree-output" aria-label={traceLabel}>{formatText(trace.join('\n'))}</pre>}
             <div className="operation-info">
                 <span className="operation-caption">현재 연산</span>
-                <code>{exercise.category === 'tree' && step.operation === 'root' ? `root = ${nullLabel}` : `${step.operation}(${String(step.argument ?? '').replaceAll('NULL', nullLabel)})`}</code>
+                <code>{operation}</code>
                 <div className="operation-values">
                     {details}
                     <span>반환값 <strong>{resultLabel}</strong></span>
                 </div>
-                <p>{stepDescription}</p>
+                <p>{description && formatText(description)}</p>
             </div>
         </div>
     )

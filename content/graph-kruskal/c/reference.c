@@ -17,7 +17,6 @@ typedef struct {
     Edge edges[MAX_EDGES];
 } GraphType;
 
-// 경로 압축을 이용한 대표 원소 조회
 static int set_find(int parent[], int vertex)
 {
     if (parent[vertex] == -1) return vertex;
@@ -37,17 +36,19 @@ int kruskal(GraphType *g, Edge mst[])
     int parent[MAX_VERTICES];
     for (int i = 0; i < g->n; i++) parent[i] = -1;
     qsort(g->edges, g->edge_count, sizeof(Edge), compare_edges);
-
-    // 서로 다른 집합을 잇는 간선만 선택
     int count = 0;
+
     for (int i = 0; i < g->edge_count && count < g->n - 1; i++) {
         Edge edge = g->edges[i];
         int start_root = set_find(parent, edge.start);
         int end_root = set_find(parent, edge.end);
         if (start_root == end_root) continue;
+
         mst[count++] = edge;
         parent[start_root] = end_root;
     }
+
     if (count != g->n - 1) return -1;
+
     return count;
 }

@@ -143,11 +143,22 @@ class SubmissionAccessPostgresTests {
     }
 
     @Test
+    @DisplayName("실습 화면과 로그인 세션의 회원이 다르면 제출을 거절합니다.")
+    void submit_fail_whenMemberChanged() throws Exception {
+        // when / then
+        mockMvc.perform(post("/api/submissions").with(loginAs(memberId)).with(csrf())
+                        .header("X-Expected-Member-Id", otherMemberId.toString())
+                        .contentType("application/json").content(submissionBody))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     @DisplayName("제출 회원은 세션으로 결정하며 제출과 채점 결과를 본인에게만 공개합니다.")
     void findSubmission_success_onlyForOwner() throws Exception {
         // given / when
         JsonNode response = jsonMapper.readTree(mockMvc.perform(post("/api/submissions")
                         .with(loginAs(memberId)).with(csrf())
+                        .header("X-Expected-Member-Id", memberId.toString())
                         .param("memberId", otherMemberId.toString())
                         .header("X-MEMBER-ID", otherMemberId.toString())
                         .contentType("application/json").content(submissionBody))

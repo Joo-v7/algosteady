@@ -11,6 +11,7 @@ class TreeNode:
 def inorder(root: TreeNode | None) -> None:
     if root is None:
         return
+
     inorder(root.left)
     print(f"[{root.data}] ", end="")
     inorder(root.right)

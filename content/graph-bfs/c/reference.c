@@ -8,7 +8,6 @@ typedef struct {
     int adj_mat[MAX_VERTICES][MAX_VERTICES];
 } GraphType;
 
-/* 그래프 생성 연산은 제공 */
 void init_graph(GraphType *g)
 {
     g->n = 0;
@@ -48,7 +47,6 @@ typedef struct {
     int rear;
 } QueueType;
 
-/* 순회에 사용할 큐 연산은 제공 */
 void init_queue(QueueType *q)
 {
     q->front = q->rear = 0;
@@ -83,6 +81,7 @@ void bfs_mat(GraphType *g, int v)
 {
     QueueType q;
     init_queue(&q);
+
     visited[v] = 1;
     printf("%d ", v);
     enqueue(&q, v);
@@ -91,7 +90,6 @@ void bfs_mat(GraphType *g, int v)
         v = dequeue(&q);
         for (int w = 0; w < g->n; w++) {
             if (g->adj_mat[v][w] && !visited[w]) {
-                // 큐에 넣는 시점의 방문 표시로 중복 삽입 방지
                 visited[w] = 1;
                 printf("%d ", w);
                 enqueue(&q, w);

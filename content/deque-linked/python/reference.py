@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 class DequeNode:
     def __init__(self, data: int, llink: DequeNode | None = None, rlink: DequeNode | None = None):
         self.data = data
@@ -47,24 +48,28 @@ def add_rear(q: LinkedDequeType, item: int) -> None:
 def delete_front(q: LinkedDequeType) -> int:
     if is_empty(q):
         raise IndexError("덱이 비어 있습니다.")
+
     item = q.front.data
     q.front = q.front.rlink
     if q.front is None:
         q.rear = None
     else:
         q.front.llink = None
+
     return item
 
 
 def delete_rear(q: LinkedDequeType) -> int:
     if is_empty(q):
         raise IndexError("덱이 비어 있습니다.")
+
     item = q.rear.data
     q.rear = q.rear.llink
     if q.rear is None:
         q.front = None
     else:
         q.rear.rlink = None
+
     return item
 
 

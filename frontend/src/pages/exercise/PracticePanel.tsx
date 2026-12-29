@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import type { ExerciseDetails } from '../../api/exercises'
+import { languages } from '../../presentation/languagePresentation'
 import ExecutionResultPanel from '../../components/ExecutionResultPanel'
 import type { useCodeExecution } from './useCodeExecution'
 
@@ -24,7 +25,7 @@ export default function PracticePanel({
 }: PracticePanelProps) {
     const { execute, result: job, kind: resultKind, busy: runBusy, error: executionError } = execution
     const disabled = runBusy || languageChanging
-    const submissionFilename = exercise.language === 'python' ? 'submission.py' : 'submission.c'
+    const submissionFilename = languages[exercise.language].filename
     const publicExamples = exercise.publicExamples
     const example = publicExamples[exampleIndex]
     const executedExampleIndex = publicExamples.findIndex(item => item.id === job?.exampleId)
@@ -91,6 +92,12 @@ export default function PracticePanel({
                 </div>
             </section>
 
+            {execution.submissionError && (
+                <p role="alert">
+                    {execution.submissionError}
+                    {job && ' 아래는 이전 제출 결과입니다.'}
+                </p>
+            )}
             {(job || runBusy || executionError) && (
                 <ExecutionResultPanel
                     variant="practice"

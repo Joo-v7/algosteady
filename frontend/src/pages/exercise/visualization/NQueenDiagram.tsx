@@ -1,7 +1,7 @@
 import type { NQueenStep } from '../../../api/exercises'
 
 // 행별 배치와 현재 후보의 충돌 위치 표시
-export default function NQueenDiagram({ step }: { step: NQueenStep }) {
+export default function NQueenDiagram({ step, columnsLabel }: { step: NQueenStep, columnsLabel: string }) {
     const columns = Array.from({ length: step.size }, (_, column) => column)
     const conflicts = new Set<number>()
     if (step.candidateColumn != null && !step.safe) {
@@ -52,7 +52,7 @@ export default function NQueenDiagram({ step }: { step: NQueenStep }) {
             </div>
             <p className="nqueen-status">{candidateLabel}</p>
             <p>초록색은 배치한 퀸, 파란색은 안전한 후보, 빨간색은 충돌입니다.</p>
-            <p className="nqueen-columns">columns = {'{' + step.queens.join(', ') + '}'}</p>
+            <p className="nqueen-columns">columns = {columnsLabel}</p>
         </div>
     )
 }

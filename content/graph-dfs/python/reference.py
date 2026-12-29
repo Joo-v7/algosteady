@@ -7,7 +7,6 @@ class GraphType:
         self.adj_mat = [[0] * MAX_VERTICES for _ in range(MAX_VERTICES)]
 
 
-# 순회 학습에 필요한 그래프 생성 연산 제공
 def init_graph(g: GraphType) -> None:
     g.n = 0
     g.adj_mat = [[0] * MAX_VERTICES for _ in range(MAX_VERTICES)]
@@ -32,6 +31,7 @@ visited = [False] * MAX_VERTICES
 def dfs_mat(g: GraphType, v: int) -> None:
     visited[v] = True
     print(v, end=" ")
+
     for neighbor in range(g.n):
         if g.adj_mat[v][neighbor] and not visited[neighbor]:
             dfs_mat(g, neighbor)

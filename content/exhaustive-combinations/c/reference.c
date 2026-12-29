@@ -18,6 +18,7 @@ void generate_combinations(int n, int r, int start, int depth, int selected[])
         print_sequence(selected, r);
         return;
     }
+
     for (int value = start; value <= n; value++) {
         selected[depth] = value;
         generate_combinations(n, r, value + 1, depth + 1, selected);

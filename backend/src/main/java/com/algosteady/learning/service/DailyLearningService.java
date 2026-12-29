@@ -4,8 +4,8 @@ import com.algosteady.exercise.dto.response.ExerciseSummaryResponseDto;
 import com.algosteady.exercise.service.ExerciseService;
 import com.algosteady.judging.domain.GradingPassedEvent;
 import com.algosteady.judging.repository.ExecutionJobRepository;
+import com.algosteady.judging.repository.LearningSubmission;
 import com.algosteady.learning.domain.DailyLearning;
-import com.algosteady.learning.domain.DailyLearningCompletion;
 import com.algosteady.learning.dto.response.DailyLearningResponseDto;
 import com.algosteady.learning.dto.response.LearningHistoryDayResponseDto;
 import com.algosteady.learning.dto.response.LearningHistoryResponseDto;
@@ -20,8 +20,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -99,36 +106,59 @@ public class DailyLearningService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "조회할 학습 연도를 확인해 주세요.");
         }
 
-        List<DailyLearningCompletion> completions = dailyLearningCompletionRepository.findByMemberIdAndLearningDateLessThanEqualOrderByLearningDateDesc(memberId, today);
-        boolean completedToday = !completions.isEmpty() && completions.getFirst().getLearningDate().equals(today);
-
-        // 오늘 미완료 시 어제부터 이어진 연속 기록 유지
-        LocalDate expectedDate = completedToday ? today : today.minusDays(1);
-        int currentStreak = 0;
-        for (DailyLearningCompletion completion : completions) {
-            if (!completion.getLearningDate().equals(expectedDate)) {
-                break;
+        // 지정 과제 완료와 전체 학습 활동은 별도 집계
+        boolean completedToday = dailyLearningCompletionRepository.findByMemberIdAndLearningDate(memberId, today).isPresent();
+        Instant end = DailyLearning.startOfLearningDate(today.plusDays(1));
+        List<LearningSubmission> submissions = executionJobRepository.findLearningSubmissions(memberId, end);
+        Map<LocalDate, Set<String>> solvedByDate = new TreeMap<>(Comparator.reverseOrder());
+        Map<LocalDate, UUID> firstPassByDate = new HashMap<>();
+        Set<String> solvedExercises = new HashSet<>();
+        for (LearningSubmission submission : submissions) {
+            LocalDate date = DailyLearning.learningDateAt(submission.getSubmittedAt());
+            Set<String> solved = solvedByDate.computeIfAbsent(date, key -> new HashSet<>());
+            if (submission.getPassed()) {
+                solved.add(submission.getExerciseId());
+                solvedExercises.add(submission.getExerciseId());
+                firstPassByDate.putIfAbsent(date, submission.getId());
             }
+        }
+
+        // 오늘 아직 정답이 없으면 어제까지의 연속 기록 유지
+        LocalDate expectedDate = firstPassByDate.containsKey(today) ? today : today.minusDays(1);
+        int currentStreak = 0;
+        while (firstPassByDate.containsKey(expectedDate)) {
             currentStreak++;
             expectedDate = expectedDate.minusDays(1);
         }
 
-        // 연속·누적 일수는 전체 기록으로 계산하고 달력만 선택한 연도로 제한
-        List<LearningHistoryDayResponseDto> days = completions.stream()
-                .filter(completion -> completion.getLearningDate().getYear() == selectedYear)
-                .map(completion -> LearningHistoryDayResponseDto.builder()
-                        .learningDate(completion.getLearningDate())
-                        .submissionId(completion.getJobId())
-                        .build())
-                .toList();
+        // 전체 학습일 중 선택한 연도의 달력만 반환
+        List<LearningHistoryDayResponseDto> days = new ArrayList<>();
+        List<LocalDate> attemptedDates = new ArrayList<>();
+        for (Map.Entry<LocalDate, Set<String>> entry : solvedByDate.entrySet()) {
+            LocalDate date = entry.getKey();
+            if (date.getYear() != selectedYear) {
+                continue;
+            }
+            if (entry.getValue().isEmpty()) {
+                attemptedDates.add(date);
+                continue;
+            }
+            days.add(LearningHistoryDayResponseDto.builder()
+                    .learningDate(date)
+                    .submissionId(firstPassByDate.get(date))
+                    .solvedCount(entry.getValue().size())
+                    .build());
+        }
 
         return LearningHistoryResponseDto.builder()
                 .learningDate(today)
                 .completedToday(completedToday)
                 .currentStreak(currentStreak)
-                .totalCompletedDays(completions.size())
+                .totalCompletedDays(firstPassByDate.size())
+                .totalSolvedExercises(solvedExercises.size())
                 .year(selectedYear)
                 .days(days)
+                .attemptedDates(attemptedDates)
                 .build();
     }
 

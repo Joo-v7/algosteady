@@ -72,9 +72,13 @@ a.primary-button, a.secondary-button {
 }
 
 .catalog-category select,
-.language-select select,
 .catalog-search input {
     height: 44px;
+}
+
+.catalog-category select,
+.language-select select,
+.catalog-search input {
     border: 1px solid var(--color-outline);
     border-radius: 7px;
     background: var(--color-surface);
@@ -90,8 +94,11 @@ a.primary-button, a.secondary-button {
 .catalog-category select,
 .language-select select {
     width: 100%;
-    padding: 0 38px 0 12px;
     appearance: none;
+}
+
+.catalog-category select {
+    padding: 0 38px 0 12px;
 }
 
 .catalog-select svg {
@@ -106,6 +113,100 @@ a.primary-button, a.secondary-button {
     stroke-linecap: round;
     stroke-linejoin: round;
     pointer-events: none;
+}
+
+/* 학습·실습과 제출 기록에서 사용하는 언어 선택 */
+.language-select {
+    display: flex;
+    flex-shrink: 0;
+    font-size: 14px;
+}
+
+.language-select .catalog-select {
+    width: 110px;
+}
+
+.language-select select {
+    height: 36px;
+    padding: 0 22px 0 8px;
+    cursor: pointer;
+}
+
+.language-select .catalog-select svg {
+    top: 50%;
+    right: 5px;
+    transform: translateY(-50%);
+}
+
+/* 실습과 제출 상세의 채점 기준 */
+.criteria-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.criteria-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 0;
+    border-top: 1px solid var(--color-line);
+}
+
+.criterion-circle {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--color-outline);
+    border-radius: 50%;
+    margin-top: 2px;
+    background: transparent;
+    animation: none;
+}
+
+.criteria-list strong {
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--color-text);
+}
+
+.criteria-list p {
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--color-text);
+    margin-top: 5px;
+}
+
+.waiting-label {
+    font-size: 12px;
+    white-space: nowrap;
+    margin-left: auto;
+    color: var(--color-muted);
+    margin-top: 3px;
+}
+
+.criteria-list li[data-status="PASSED"] .criterion-circle {
+    background: var(--color-success-fill);
+    border-color: var(--color-success-fill);
+}
+
+.criteria-list li[data-status="FAILED"] .criterion-circle,
+.criteria-list li[data-status="UNAVAILABLE"] .criterion-circle {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
+.criteria-list li[data-status="RUNNING"] .criterion-circle {
+    background: transparent;
+    border-color: var(--color-primary);
+    border-top-color: transparent;
+    animation: criterion-spin 0.8s linear infinite;
+}
+
+@keyframes criterion-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .execution-result pre {

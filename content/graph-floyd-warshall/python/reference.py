@@ -14,6 +14,7 @@ def floyd_warshall(g: GraphType, distance: list[list[int]]) -> bool:
     for source in range(g.n):
         for target in range(g.n):
             distance[source][target] = g.weight[source][target]
+
     for via in range(g.n):
         for source in range(g.n):
             for target in range(g.n):
@@ -21,6 +22,8 @@ def floyd_warshall(g: GraphType, distance: list[list[int]]) -> bool:
                     candidate = distance[source][via] + distance[via][target]
                     if candidate < distance[source][target]:
                         distance[source][target] = candidate
+
         if any(distance[vertex][vertex] < 0 for vertex in range(g.n)):
             return False
+
     return True

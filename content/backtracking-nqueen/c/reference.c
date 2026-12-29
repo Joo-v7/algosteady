@@ -17,12 +17,15 @@ int is_safe(const int columns[], int row, int column)
 int solve_n_queens(int n, int row, int columns[])
 {
     if (row == n) return 1;
+
     int count = 0;
     for (int column = 0; column < n; column++) {
         if (!is_safe(columns, row, column)) continue;
+
         columns[row] = column;
         count += solve_n_queens(n, row + 1, columns);
         columns[row] = -1;
     }
+
     return count;
 }

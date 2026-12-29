@@ -238,25 +238,27 @@ export function getExercisePresentation(exercise: Pick<ExerciseSummary, 'categor
                     break
             }
             break
-        case 'graph':
-            presentation.note = contract.storage === 'linked' ? '무방향 · 비가중치 · 인접 리스트' : '무방향 · 비가중치 · 인접 행렬'
-            if (contract.directed && !contract.weighted) {
-                presentation.note = contract.storage === 'linked' ? '방향 · 비가중치 · 인접 리스트' : '방향 · 비가중치 · 인접 행렬'
+        case 'graph': {
+            const direction = contract.directed ? '방향' : '무방향'
+            const weight = contract.weighted ? '가중치' : '비가중치'
+            let representation = '인접 행렬'
+            if (contract.representation === 'edges') {
+                representation = '간선 목록'
+            } else if (contract.storage === 'linked') {
+                representation = '인접 리스트'
+            }
+            presentation.note = `${direction} · ${weight} · ${representation}`
+            presentation.listTag = presentation.note
+
+            if (contract.weighted) {
+                presentation.introduction = '간선의 가중치를 비교하고 선택 과정을 따라가며 그래프 알고리즘을 익혀보세요.'
+                presentation.simulationTitle = contract.directed ? '간선 방향과 거리 갱신을 따라가 보세요' : '가중치와 선택 간선을 따라가 보세요'
+            } else if (contract.directed) {
                 presentation.introduction = '간선의 방향과 정점의 선후 관계를 따라가며 그래프 알고리즘을 익혀보세요.'
                 presentation.simulationTitle = '간선 방향과 처리 순서를 따라가 보세요'
             }
-            if (contract.weighted) {
-                const direction = contract.directed ? '방향' : '무방향'
-                const representation = contract.representation === 'edges' ? '간선 목록' : '인접 행렬'
-                presentation.note = `${direction} · 가중치 · ${representation}`
-                presentation.introduction = '간선의 가중치를 비교하고 선택 과정을 따라가며 그래프 알고리즘을 익혀보세요.'
-                presentation.simulationTitle = '가중치와 선택 간선을 따라가 보세요'
-                if (contract.directed) {
-                    presentation.simulationTitle = '간선 방향과 거리 갱신을 따라가 보세요'
-                }
-            }
-            presentation.listTag = presentation.note
             break
+        }
         case 'heap':
             presentation.note = `완전 이진 트리 · 배열 · 저장 ${contract.usableCapacity}개`
             presentation.listTag = presentation.note

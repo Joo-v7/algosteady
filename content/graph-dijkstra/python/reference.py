@@ -10,7 +10,6 @@ class GraphType:
             self.weight[vertex][vertex] = 0
 
 
-# 아직 선택하지 않은 정점의 최소 거리 조회 제공
 def get_min_vertex(n: int, distance: list[int], selected: list[bool]) -> int:
     vertex = -1
     for candidate in range(n):
@@ -24,11 +23,14 @@ def dijkstra(g: GraphType, start: int, distance: list[int]) -> None:
     for vertex in range(g.n):
         distance[vertex] = INF
     distance[start] = 0
+
     for _ in range(g.n):
         vertex = get_min_vertex(g.n, distance, selected)
         if vertex == -1 or distance[vertex] == INF:
             break
+
         selected[vertex] = True
+
         for neighbor in range(g.n):
             if not selected[neighbor] and g.weight[vertex][neighbor] != INF:
                 candidate = distance[vertex] + g.weight[vertex][neighbor]

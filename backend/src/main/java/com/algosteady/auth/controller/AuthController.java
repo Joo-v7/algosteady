@@ -22,9 +22,11 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * 로그인 정보 조회 및 회원탈퇴 API
@@ -79,14 +81,20 @@ public class AuthController {
     /**
      * 본인 계정·기록 삭제 후 모든 로그인 세션 만료
      * @param principal 인증된 OAuth 회원
+     * @param expectedMemberId 탈퇴 화면에서 확인한 회원 ID
      * @param authentication 현재 로그인 인증
      * @param request 현재 세션 요청
      * @param response 로그인 쿠키를 정리할 응답
      */
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void withdraw(@AuthenticationPrincipal OAuth2User principal, Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
-        memberService.withdraw(UUID.fromString(principal.getName()));
+    public void withdraw(@AuthenticationPrincipal OAuth2User principal, @RequestHeader("X-Expected-Member-Id") UUID expectedMemberId, Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
+        // 다른 탭에서 계정이 바뀌어도 탈퇴 대상은 인증 세션으로만 결정
+        UUID memberId = UUID.fromString(principal.getName());
+        if (!memberId.equals(expectedMemberId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "로그인 계정이 변경되었습니다. 다시 확인해 주세요.");
+        }
+        memberService.withdraw(memberId);
 
         for (SessionInformation session : sessionRegistry.getAllSessions(principal, false)) {
             session.expireNow();

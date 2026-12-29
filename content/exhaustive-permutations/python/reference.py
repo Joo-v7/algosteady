@@ -9,9 +9,11 @@ def generate_permutations(n: int, r: int, depth: int, selected: list[int], used:
     if depth == r:
         print_sequence(selected, r)
         return
+
     for value in range(1, n + 1):
         if used[value]:
             continue
+
         selected[depth] = value
         used[value] = 1
         generate_permutations(n, r, depth + 1, selected, used)

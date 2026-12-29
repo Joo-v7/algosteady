@@ -37,13 +37,13 @@ void insert_edge(GraphType *g, int u, int v)
         fprintf(stderr, "간선의 정점 오류\n");
         exit(1);
     }
+
     for (GraphNode *p = g->adj_list[u]; p != NULL; p = p->link) {
         if (p->vertex == v) {
             return;
         }
     }
 
-    // 무방향 간선의 양쪽 노드 생성
     GraphNode *first = malloc(sizeof(GraphNode));
     GraphNode *second = malloc(sizeof(GraphNode));
     if (first == NULL || second == NULL) {
@@ -52,9 +52,11 @@ void insert_edge(GraphType *g, int u, int v)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     first->vertex = v;
     first->link = g->adj_list[u];
     g->adj_list[u] = first;
+
     second->vertex = u;
     second->link = g->adj_list[v];
     g->adj_list[v] = second;
@@ -71,5 +73,6 @@ void free_graph(GraphType *g)
         }
         g->adj_list[i] = NULL;
     }
+
     g->n = 0;
 }

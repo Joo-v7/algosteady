@@ -12,9 +12,11 @@ def select_activities(activities: list[Activity], n: int, selected: list[int]) -
     activities.sort(key=lambda activity: (activity.end, activity.start, activity.id))
     count = 0
     last_end = 0
+
     for activity in activities:
         if count == 0 or activity.start >= last_end:
             selected[count] = activity.id
             count += 1
             last_end = activity.end
+
     return count

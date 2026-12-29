@@ -70,6 +70,7 @@ export default function ExerciseWorkspace({
     return (
         <>
             {draft.error && <p role="alert">{draft.error}</p>}
+            {activeTab === 'learning' && execution.submissionError && <p role="alert">{execution.submissionError}</p>}
             {execution.storageError && <p role="alert">{execution.storageError}</p>}
             {activeTab === 'learning' && execution.error && <p role="alert">{execution.error}</p>}
             <div id="exercise-panel" role="tabpanel" aria-labelledby={`${activeTab}-tab`} className="content-grid" data-tab={activeTab}>

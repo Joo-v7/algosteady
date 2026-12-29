@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Link, Navigate, Route, Routes } from 'react-router'
-import { getCurrentMember, logout } from './api/auth'
-import type { Member } from './api/auth'
+import { useState } from 'react'
+import { Link, Navigate, Outlet, Route, Routes } from 'react-router'
+import { logout } from './api/auth'
+import { useSession } from './auth/useSession'
 import ProtectedRoute from './auth/ProtectedRoute'
+import SiteFooter from './components/SiteFooter'
 import SiteHeader from './components/SiteHeader'
 import ExerciseListPage from './pages/catalog/ExerciseListPage'
 import ExercisePage from './pages/exercise/ExercisePage'
@@ -11,36 +12,12 @@ import SubmissionDetailsPage from './pages/submission/SubmissionDetailsPage'
 import LoginPage from './pages/LoginPage'
 import MyPage from './pages/MyPage'
 
-interface Session {
-    member: Member | null
-    error: string
-}
-
 function App() {
-    // 조회 중인 상태와 비회원으로 확인된 상태를 구분
-    const [session, setSession] = useState<Session | null>(null)
+    const session = useSession()
     const member = session?.member ?? null
     const authLoading = session === null
     const [logoutError, setLogoutError] = useState('')
     const [logoutBusy, setLogoutBusy] = useState(false)
-
-    useEffect(() => {
-        const controller = new AbortController()
-
-        getCurrentMember(controller.signal)
-            .then(result => {
-                if (!controller.signal.aborted) {
-                    setSession({ member: result, error: '' })
-                }
-            })
-            .catch(error => {
-                if (!controller.signal.aborted) {
-                    setSession({ member: null, error: error.message })
-                }
-            })
-
-        return () => controller.abort()
-    }, [])
 
     async function handleLogout() {
         setLogoutBusy(true)
@@ -70,14 +47,16 @@ function App() {
             ) : (
                 <Routes>
                     <Route path="/" element={<Navigate to="/exercises" replace />} />
-                    <Route path="/exercises" element={<ExerciseListPage key={member?.id ?? 'anonymous'} />} />
                     <Route path="/login" element={member ? <Navigate to="/exercises" replace /> : <LoginPage />} />
-                    <Route element={<ProtectedRoute member={member} loading={authLoading} error={session?.error} />}>
-                        <Route path="/mypage" element={<MyPage />} />
-                        <Route path="/exercises/:exerciseId/submissions" element={<SubmissionListPage />} />
-                        <Route path="/submissions/:submissionId" element={<SubmissionDetailsPage />} />
+                    <Route element={<WorkspaceLayout />}>
+                        <Route path="/exercises" element={<ExerciseListPage key={member?.id ?? 'anonymous'} />} />
+                        <Route element={<ProtectedRoute member={member} loading={authLoading} error={session?.error} />}>
+                            <Route path="/mypage" element={<MyPage />} />
+                            <Route path="/exercises/:exerciseId/submissions" element={<SubmissionListPage />} />
+                            <Route path="/submissions/:submissionId" element={<SubmissionDetailsPage />} />
+                        </Route>
+                        <Route path="/exercises/:exerciseId" element={exercisePage} />
                     </Route>
-                    <Route path="/exercises/:exerciseId" element={exercisePage} />
                     <Route path="*" element={
                         <main className="workspace">
                             <section className="panel unavailable-page">
@@ -90,6 +69,16 @@ function App() {
                 </Routes>
             )}
         </div>
+    )
+}
+
+// 학습·회원 화면에만 공통 푸터 표시
+function WorkspaceLayout() {
+    return (
+        <>
+            <Outlet />
+            <SiteFooter />
+        </>
     )
 }
 

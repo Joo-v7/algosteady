@@ -12,7 +12,7 @@ export interface OAuthProvider {
     authorizationUrl: string
 }
 
-export async function getCurrentMember(signal: AbortSignal): Promise<Member | null> {
+export async function getCurrentMember(signal?: AbortSignal): Promise<Member | null> {
     try {
         return await requestApi<Member>('/api/auth/me', { signal })
     } catch (error) {
@@ -31,6 +31,9 @@ export function logout() {
     return requestApi<void>('/api/auth/logout', { method: 'POST' })
 }
 
-export function withdrawMember() {
-    return requestApi<void>('/api/auth/me', { method: 'DELETE' })
+export function withdrawMember(memberId: string) {
+    return requestApi<void>('/api/auth/me', {
+        method: 'DELETE',
+        headers: { 'X-Expected-Member-Id': memberId }
+    })
 }

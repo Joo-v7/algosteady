@@ -1,4 +1,5 @@
 import type { ExerciseDetails, SequenceStep } from '../../../api/exercises'
+import { languages } from '../../../presentation/languagePresentation'
 
 // 연결 노드와 시작·끝 포인터 표시
 export default function LinkedSequenceDiagram({ exercise, step }: {
@@ -15,7 +16,7 @@ export default function LinkedSequenceDiagram({ exercise, step }: {
     const stepValues = step.values
 
     // 연결 방식에 따른 접근성 설명과 시작·끝 포인터 결정
-    const nullLabel = exercise.language === 'python' ? 'None' : 'NULL'
+    const nullLabel = languages[exercise.language].nullLabel
     const hasValues = stepValues.length > 0
     const firstNode = hasValues ? `${stepValues[0]} 노드` : nullLabel
     const lastNode = hasValues ? `${stepValues[stepValues.length - 1]} 노드` : nullLabel

@@ -8,7 +8,7 @@ const decisionLabels = {
 }
 
 // 두 포인터의 후보 범위와 현재 비교 위치 표시
-export default function TwoPointerDiagram({ step }: { step: TwoPointerStep }) {
+export default function TwoPointerDiagram({ step, resultLabel }: { step: TwoPointerStep, resultLabel: string | number }) {
     const comparing = step.left < step.right
     return (
         <div className="two-pointer-diagram">
@@ -40,8 +40,7 @@ export default function TwoPointerDiagram({ step }: { step: TwoPointerStep }) {
                 {!comparing && <span>서로 다른 두 인덱스의 후보가 없습니다.</span>}
             </p>
             <p className="two-pointer-decision" data-decision={step.decision}>{decisionLabels[step.decision]}</p>
-            {step.decision === 'found' && <p>반환 인덱스: {'{'}{step.left}, {step.right}{'}'}</p>}
-            {step.decision === 'absent' && <p>반환 인덱스: {'{-1, -1}'}</p>}
+            {step.result != null && <p>반환 인덱스: {resultLabel}</p>}
             <p>파란색은 비교 중인 두 위치, 초록색은 찾은 쌍입니다. 흐린 칸은 제외한 후보입니다.</p>
         </div>
     )

@@ -18,12 +18,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -75,37 +78,54 @@ public class SubmissionService {
     }
 
     /**
-     * 과제와 언어별 제출을 최신순으로 조회
+     * 과제 또는 학습 날짜로 본인의 제출을 최신순 조회
      * @param memberId 인증된 세션의 회원 ID
-     * @param exerciseId 조회 또는 실행할 과제 ID
-     * @param language 구현 언어 코드
+     * @param exerciseId 과제별 조회 대상 ID
+     * @param learningDate 날짜별 조회 대상 학습일
+     * @param language 과제별 언어 필터, 생략하면 전체
      * @param page 0부터 시작하는 페이지 번호
      * @param size 한 페이지에 조회할 제출 수
      * @return 제출별 작업 요약과 페이지 정보
      */
     @Transactional(readOnly = true)
-    public SubmissionPageResponseDto findAll(UUID memberId, String exerciseId, String language, int page, int size) {
+    public SubmissionPageResponseDto findAll(UUID memberId, String exerciseId, LocalDate learningDate, String language, int page, int size) {
         if (memberId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
-        }
-
-        if (exerciseId.isBlank() || (!"c".equals(language) && !"python".equals(language))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "실습 ID와 지원 언어를 확인해 주세요.");
         }
 
         if (page < 0 || size < 1 || size > 20) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "페이지는 0 이상, 한 페이지의 건수는 1~20이어야 합니다.");
         }
 
-        PageRequest pageRequest = PageRequest.of(page, size);
-        Page<ExecutionJob> submissionPage;
+        // 회원 범위를 고정하고 과제·학습일 중 하나의 조건만 적용
+        Specification<ExecutionJob> filter = (root, query, builder) -> builder.equal(root.get("memberId"), memberId);
+        if (learningDate != null) {
+            if (exerciseId != null || language != null || learningDate.getYear() < 1 || learningDate.isAfter(DailyLearning.learningDateAt(Instant.now()))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "조회할 학습 날짜를 확인해 주세요.");
+            }
+
+            Instant start = DailyLearning.startOfLearningDate(learningDate);
+            Instant end = DailyLearning.startOfLearningDate(learningDate.plusDays(1));
+            filter = filter.and((root, query, builder) -> builder.and(
+                    builder.greaterThanOrEqualTo(root.get("submittedAt"), start),
+                    builder.lessThan(root.get("submittedAt"), end)));
+        } else {
+            if (exerciseId == null || exerciseId.isBlank() || (language != null && !"c".equals(language) && !"python".equals(language))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "실습 ID와 지원 언어를 확인해 주세요.");
+            }
+            filter = filter.and((root, query, builder) -> builder.equal(root.get("exerciseId"), exerciseId));
+            if (language != null) {
+                filter = filter.and((root, query, builder) -> builder.equal(root.get("language"), language));
+            }
+        }
 
         // JPA가 처리할 수 없는 시작 위치도 마지막 페이지를 넘긴 요청처럼 응답
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.Direction.DESC, "submittedAt", "id");
+        Page<ExecutionJob> submissionPage;
         if (pageRequest.getOffset() > Integer.MAX_VALUE) {
-            long total = executionJobRepository.countByMemberIdAndExerciseIdAndLanguage(memberId, exerciseId, language);
-            submissionPage = new PageImpl<>(List.of(), pageRequest, total);
+            submissionPage = new PageImpl<>(List.of(), pageRequest, executionJobRepository.count(filter));
         } else {
-            submissionPage = executionJobRepository.findByMemberIdAndExerciseIdAndLanguageOrderBySubmittedAtDescIdDesc(memberId, exerciseId, language, pageRequest);
+            submissionPage = executionJobRepository.findAll(filter, pageRequest);
         }
 
         // 현재 페이지에 포함된 제출만 한 번에 집계

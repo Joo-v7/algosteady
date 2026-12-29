@@ -113,7 +113,7 @@ class ExecutionWorkerDockerTests {
             assertThat(judgingService.findById(second, memberId).getStatus()).isEqualTo("RUNNING");
             assertThat(judgingService.findById(third, memberId).getStatus()).isEqualTo("QUEUED");
             assertThat(executionJobRepository.findAllById(List.of(first, second, third))).isEmpty();
-            assertThat(submissionService.findAll(memberId, "stack-array", "c", 0, 20).getTotalElements()).isZero();
+            assertThat(submissionService.findAll(memberId, "stack-array", null, "c", 0, 20).getTotalElements()).isZero();
         } finally {
             resume.countDown();
         }

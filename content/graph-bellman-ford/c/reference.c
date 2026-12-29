@@ -22,7 +22,6 @@ int bellman_ford(GraphType *g, int start, int distance[])
     for (int i = 0; i < g->n; i++) distance[i] = INF;
     distance[start] = 0;
 
-    // 최대 n-1회 전체 간선 완화
     for (int pass = 0; pass < g->n - 1; pass++) {
         int changed = 0;
         for (int i = 0; i < g->edge_count; i++) {
@@ -33,10 +32,10 @@ int bellman_ford(GraphType *g, int start, int distance[])
                 changed = 1;
             }
         }
+
         if (!changed) break;
     }
 
-    // 시작점에서 도달 가능한 음수 사이클 검사
     for (int i = 0; i < g->edge_count; i++) {
         Edge edge = g->edges[i];
         if (distance[edge.from] != INF
@@ -44,5 +43,6 @@ int bellman_ford(GraphType *g, int start, int distance[])
             return 0;
         }
     }
+
     return 1;
 }

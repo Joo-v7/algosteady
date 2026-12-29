@@ -229,9 +229,16 @@ public class JudgingService {
                 }
             }
 
+            // 목록에는 준비 단계의 상태만 포함하고 진단 출력은 상세에서 조회
+            String preparationStatus = null;
+            if (job.getPreparation() != null) {
+                preparationStatus = jsonMapper.readTree(job.getPreparation()).path("status").asString(null);
+            }
             summaries.put(job.getId(), JobSummaryResponseDto.builder()
                     .jobId(job.getId())
                     .status(job.getStatus().name())
+                    .exerciseTitle(snapshot.path("exercise").path("title").asString())
+                    .preparationStatus(preparationStatus)
                     .passedCriteria(passedCriteria)
                     .totalCriteria(criteria.size())
                     .build());

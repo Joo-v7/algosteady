@@ -17,7 +17,6 @@ typedef struct {
     int rear;
 } QueueType;
 
-/* 순회에 사용할 큐 연산은 제공한다. */
 void init_queue(QueueType *q)
 {
     q->front = q->rear = 0;
@@ -54,9 +53,11 @@ void level_order(TreeNode *root)
     init_queue(&q);
     if (root == NULL) return;
     enqueue(&q, root);
+
     while (!is_empty(&q)) {
         TreeNode *node = dequeue(&q);
         printf("[%d] ", node->data);
+
         if (node->left != NULL) enqueue(&q, node->left);
         if (node->right != NULL) enqueue(&q, node->right);
     }

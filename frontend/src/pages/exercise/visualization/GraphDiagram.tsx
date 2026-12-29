@@ -18,13 +18,16 @@ export default function GraphDiagram({ step, representation, directed = false, n
         .filter(neighbor => directed || node.vertex < neighbor)
         .map(neighbor => ({ from: node, to: nodes[neighbor], weight: step.weights?.[node.vertex][neighbor] })))
 
-    // 무방향 간선의 선택·검사 상태 연결
-    const selected = new Set((step.selectedEdges ?? []).map(([u, v]) => directed ? `${u}-${v}` : `${Math.min(u, v)}-${Math.max(u, v)}`))
-    let active: string | undefined
-    if (step.activeEdge) {
-        const [u, v] = step.activeEdge
-        active = directed ? `${u}-${v}` : `${Math.min(u, v)}-${Math.max(u, v)}`
+    // 무방향 간선은 양 끝의 순서가 달라도 같은 간선으로 표시
+    function edgeKey([from, to]: [number, number]) {
+        if (!directed && from > to) {
+            return `${to}-${from}`
+        }
+        return `${from}-${to}`
     }
+
+    const selected = new Set(step.selectedEdges?.map(edgeKey))
+    const active = step.activeEdge && edgeKey(step.activeEdge)
     let visitLabel = '방문 순서'
     if (step.inDegrees) {
         visitLabel = '위상 정렬 순서'

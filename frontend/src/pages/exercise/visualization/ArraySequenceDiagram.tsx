@@ -13,21 +13,28 @@ export default function ArraySequenceDiagram({ exercise, step }: {
 
     // 배열 큐의 front·rear와 저장 위치 표시
     if (isQueue || isDeque) {
+        const capacity = exercise.contract.capacity ?? 0
         return (
             <div className="queue-diagram" aria-label={`${categoryLabel} 값 ${stepValues.join(', ') || '없음'}, front ${step.front}, rear ${step.rear}`}>
                 <div className="queue-cells">
-                    {Array.from({ length: exercise.contract.capacity ?? 0 }, (_, index) => {
+                    {Array.from({ length: capacity }, (_, index) => {
                         let offset = index - (step.front ?? -1) - 1
                         if (exercise.contract.circular) {
-                            const capacity = exercise.contract.capacity ?? 0
                             offset = (offset + capacity) % capacity
                         }
                         const active = offset >= 0 && offset < stepValues.length
+                        const markers = []
+                        if (step.front === index) {
+                            markers.push('front')
+                        }
+                        if (step.rear === index) {
+                            markers.push('rear')
+                        }
                         return (
                             <div className="queue-cell" key={index} data-active={active}>
                                 <span className="queue-index">[{index}]</span>
                                 <strong>{active ? stepValues[offset] : '—'}</strong>
-                                <span className="queue-marker">{[step.front === index ? 'front' : '', step.rear === index ? 'rear' : ''].filter(Boolean).join(' · ')}</span>
+                                <span className="queue-marker">{markers.join(' · ')}</span>
                             </div>
                         )
                     })}

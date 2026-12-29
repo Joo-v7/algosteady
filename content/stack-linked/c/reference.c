@@ -34,6 +34,7 @@ void push(LinkedStackType *s, element item)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->data = item;
     node->link = s->top;
     s->top = node;
@@ -45,6 +46,7 @@ element pop(LinkedStackType *s)
         fprintf(stderr, "스택 공백 에러\n");
         exit(1);
     }
+
     StackNode *removed = s->top;
     element item = removed->data;
     s->top = removed->link;

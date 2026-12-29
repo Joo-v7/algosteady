@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-
 TABLE_SIZE = 7
 
 
@@ -23,11 +22,13 @@ def hash_chain_add(item: Element, ht: list[ListNode | None]) -> None:
     bucket = hash_function(item.key)
     before = None
     node = ht[bucket]
+
     while node is not None:
         if node.item.key == item.key:
             return
         before = node
         node = node.link
+
     created = ListNode(item)
     if before is None:
         ht[bucket] = created
@@ -48,11 +49,13 @@ def hash_chain_delete(item: Element, ht: list[ListNode | None]) -> None:
     bucket = hash_function(item.key)
     before = None
     node = ht[bucket]
+
     while node is not None and node.item.key != item.key:
         before = node
         node = node.link
     if node is None:
         return
+
     if before is None:
         ht[bucket] = node.link
     else:

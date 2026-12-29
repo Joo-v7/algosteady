@@ -22,9 +22,11 @@ void dinsert(DListNode *before, element value)
         fprintf(stderr, "메모리 할당 오류\n");
         exit(1);
     }
+
     node->data = value;
     node->llink = before;
     node->rlink = before->rlink;
+
     before->rlink->llink = node;
     before->rlink = node;
 }

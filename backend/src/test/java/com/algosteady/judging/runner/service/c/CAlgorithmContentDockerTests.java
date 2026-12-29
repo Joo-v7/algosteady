@@ -415,7 +415,7 @@ class CAlgorithmContentDockerTests extends DockerExecutionFixture {
             case "exact-fit" -> reference.replace("items[i - 1].weight <= w", "items[i - 1].weight < w");
             case "missing-item" -> reference.replace("i <= n", "i < n");
             case "base" -> reference.replace("table[0][w] = 0;", "table[0][w] = 1;");
-            case "preserve" -> reference.replace("// 물건이 없는 기저 행 초기화", "for (int i = 0; i <= MAX_ITEMS; i++) for (int w = 0; w <= MAX_CAPACITY; w++) table[i][w] = 0;");
+            case "preserve" -> reference.replaceFirst("w <= capacity", "w <= MAX_CAPACITY");
             default -> throw new IllegalArgumentException(scenario);
         };
         Assertions.assertNotEquals(reference, mistake);
@@ -461,7 +461,7 @@ class CAlgorithmContentDockerTests extends DockerExecutionFixture {
             case "left-only" -> reference.replace("int best = table[i - 1][j];", "int best = table[i][j - 1];");
             case "base" -> reference.replace("table[0][j] = 0;", "table[0][j] = 1;");
             case "loop" -> reference.replace("j <= n", "j < n");
-            case "preserve" -> reference.replace("// 빈 접두사의 기저 행·열 초기화", "for (int i = 0; i <= MAX_LENGTH; i++) for (int j = 0; j <= MAX_LENGTH; j++) table[i][j] = 0;");
+            case "preserve" -> reference.replaceFirst("j <= n", "j <= MAX_LENGTH");
             default -> throw new IllegalArgumentException(scenario);
         };
         Assertions.assertNotEquals(reference, mistake);

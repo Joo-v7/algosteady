@@ -1,6 +1,10 @@
-# API
+# AlgoSteady API
 
-로컬 기본 주소는 `http://localhost:9090/api`이며, 학습 목록은 `GET http://localhost:9090/api/exercises`로 조회한다.
+로컬 기본 주소는 `http://localhost:9090/api`다.
+
+로그인 없이 [학습 목록](http://localhost:9090/api/exercises)을 조회하거나 공개 예제를 실행할 수 있다.
+
+코드를 제출하려면 로그인한 뒤 [CSRF 헤더](#세션과-csrf)를 포함해 `POST /submissions`를 호출한다.
 
 [엔드포인트](#엔드포인트) · [인증과 변경 요청](#인증과-변경-요청) · [실행·제출 본문](#실행제출-본문) · [오늘의 학습·완료 기록](#오늘의-학습완료-기록) · [콘텐츠·제출 응답](#콘텐츠제출-응답) · [작업 결과](#작업-결과) · [오류 응답](#오류-응답)
 
@@ -8,9 +12,9 @@
 
 ## 엔드포인트
 
-- 표의 경로는 기본 주소 뒤에 추가
-- 요청·응답 본문은 JSON 형식이며 `204` 응답에는 본문 없음
-- 쿼리 매개변수는 선택으로 표시한 항목 외에 모두 필수
+표의 경로는 기본 주소를 기준으로 하며, 별도 표시가 없는 쿼리 매개변수는 필수다.
+
+요청과 응답 본문은 JSON 형식이며 `204` 응답에는 본문이 없다.
 
 | 기능 | 메서드와 경로 | 접근 | 입력 | 성공 응답 |
 | --- | --- | --- | --- | --- |
@@ -18,27 +22,26 @@
 | 현재 회원 | `GET /auth/me` | 로그인 | 없음 | 200, `id`, `name`, `email` |
 | CSRF 토큰 | `GET /auth/csrf` | 공개 | 없음 | 200, `headerName`, `token` |
 | 로그아웃 | `POST /auth/logout` | 현재 세션 | CSRF 헤더 | 204 |
-| 회원 탈퇴 | `DELETE /auth/me` | 로그인 | CSRF 헤더 | 204 |
+| 회원 탈퇴 | `DELETE /auth/me` | 로그인 | CSRF 헤더·회원 확인 헤더 | 204 |
 | 학습 분류 | `GET /exercises/categories` | 공개 | 없음 | 200, 분류 배열 |
 | 학습 목록 | `GET /exercises` | 공개 | 없음 | 200, 학습 항목 요약 배열 |
 | 학습 상세 | `GET /exercises/{exerciseId}` | 공개 | `language` | 200, 상세 정보 |
 | 기준 코드 | `GET /exercises/{exerciseId}/reference` | 공개 | `language`, `contentVersion` | 200, 기준 코드 |
 | 오늘의 학습 | `GET /learning/today` | 공개 | 없음 | 200, 배정·본인 상태 |
-| 학습 현황·기록 | `GET /learning/history` | 로그인 | `year` (선택) | 200, 현황·연도별 완료 기록 |
+| 학습 현황·기록 | `GET /learning/history` | 로그인 | `year` (선택) | 200, 현황·연도별 제출 및 해결 기록 |
 | 예제 실행 | `POST /runs` | 공개 | 실행 본문·CSRF 헤더 | 200, `preparation`, `test` |
-| 제출 | `POST /submissions` | 로그인 | 제출 본문·CSRF 헤더 | 202, `submissionId`, `jobId` |
+| 제출 | `POST /submissions` | 로그인 | 제출 본문·CSRF 헤더·회원 확인 헤더(선택) | 202, `submissionId`, `jobId` |
 | 작업 조회 | `GET /jobs/{jobId}` | 로그인 | 없음 | 200, 본인 채점 결과 |
-| 제출 목록 | `GET /submissions` | 로그인 | `exerciseId`, `language`, `page`·`size` (선택) | 200, 본인 제출 페이지 |
+| 제출 목록 | `GET /submissions` | 로그인 | [과제별 또는 날짜별 조회 조건](#제출-목록-조회) | 200, 본인 제출 페이지 |
 | 제출 상세 | `GET /submissions/{submissionId}` | 로그인 | 없음 | 200, 본인 제출·채점 결과 |
 
-### 식별자와 언어
+### 과제와 언어 선택
 
-| 항목 | 사용 방법 |
-| --- | --- |
-| `exerciseId` | 공통 API에서 조회하거나 실행할 실습 선택 |
-| `language` | 실습의 `languages` 배열에 있는 `c` 또는 `python` 선택 |
-| `jobId` | 작업 조회에 사용하는 UUID |
-| `submissionId` | 제출 상세 조회에 사용하는 UUID로 [같은 제출의 작업 ID와 동일](architecture.md#제출-id와-작업-id) |
+1. `GET /exercises`에서 과제의 `id`와 `languages`를 확인한다.
+2. `languages` 중 하나를 골라 `GET /exercises/{exerciseId}?language=python`처럼 상세 정보를 요청한다.
+3. 실행하거나 제출할 때는 상세 응답의 `version`을 `contentVersion`에 넣는다.
+
+현재 지원하는 언어 코드는 `c`와 `python`이다.
 
 <br>
 
@@ -47,26 +50,45 @@
 ### Google 로그인
 
 1. `GET /auth/providers`로 제공자의 `id`, `name`, `authorizationUrl`을 조회한다.
-2. 브라우저를 `authorizationUrl`이 가리키는 `/oauth2/authorization/{registrationId}`로 이동한다.
-3. `/login/oauth2/code/{registrationId}`에서 콜백을 받으면 성공 시 `/exercises`로, 실패하거나 취소하면 `/login?error=oauth`로 이동한다.
+2. 브라우저에서 `authorizationUrl`(`/oauth2/authorization/{registrationId}`)을 연다.
+3. 제공자가 `/login/oauth2/code/{registrationId}`로 인증 결과를 보낸다.
+
+| 로그인 결과 | 이동 경로 |
+| --- | --- |
+| 성공 | `/exercises` |
+| 실패·취소 | `/login?error=oauth` |
 
 두 OAuth 경로는 사이트 루트에서 시작하므로 앞에 `/api`를 붙이지 않는다.
 
 ### 세션과 CSRF
 
-- **인증 유지** — `ALGOSTEADY_SESSION` 쿠키 사용 (`HttpOnly`, `SameSite=Lax`)
-- **세션 만료** — 마지막 요청 후 30분 동안 요청이 없으면 만료되며, 같은 계정의 동시 로그인은 세션 한 개로 제한
-- **회원 식별** — 인증 세션에서만 회원 ID를 결정하며 본문·쿼리로 다른 회원 지정 불가
-- **변경 요청** — POST·DELETE 직전에 `GET /auth/csrf`로 받은 `headerName`을 헤더 이름으로, `token`을 값으로 사용
-- **비회원 예제 실행** — `POST /runs`에도 CSRF 헤더 필수
+- **세션 쿠키** — `ALGOSTEADY_SESSION` (`HttpOnly`, `SameSite=Lax`)
+- **유효 시간** — 마지막 요청부터 30분
+- **동시 로그인** — 계정당 세션 한 개
+- **회원 식별** — 인증 세션의 회원 ID 사용
+
+비회원의 예제 실행을 포함해 모든 POST·DELETE 요청에는 CSRF 헤더가 필요하다.
+
+1. 요청 직전에 `GET /auth/csrf`를 호출한다.
+2. 응답의 `headerName`을 헤더 이름으로, `token`을 값으로 전송한다.
+
+### 회원 확인 헤더
+
+다른 탭에서 계정이 바뀌었는지 확인하려면 화면에 표시된 회원의 UUID를 `X-Expected-Member-Id`에 담아 보낸다.
+
+| 요청 | 헤더 사용 |
+| --- | --- |
+| `DELETE /auth/me` | 필수 |
+| `POST /submissions` | 선택 (웹 화면에서는 항상 전송) |
+
+- **400** — 필수 헤더 누락 또는 UUID 형식 오류
+- **409** — 헤더의 회원 ID와 로그인한 회원 ID가 다름
 
 ### 작업 조회 권한
 
-| 조회 대상 | 접근 조건 | 응답 |
-| --- | --- | --- |
-| 전체 채점 (`GRADING`) | 제출한 회원 | 200 |
-| 전체 채점 | 비로그인 | 401 |
-| 전체 채점 | 다른 회원의 작업 또는 존재하지 않는 ID | 404 |
+제출한 회원만 자신의 채점 결과를 조회할 수 있다.
+
+로그인하지 않으면 `401`을, 다른 회원의 작업이나 존재하지 않는 ID를 조회하면 `404`를 반환한다.
 
 ### 로그아웃과 탈퇴
 
@@ -80,25 +102,80 @@
 
 ## 실행·제출 본문
 
-아래 필드는 모두 필수이며 빈 문자열이나 공백만 있는 값은 허용하지 않는다.
+### 공개 예제 실행
 
-코드에 NUL 문자(`U+0000`)나 짝이 맞지 않는 UTF-16 서로게이트가 있으면 공용 큐에 넣기 전에 HTTP 400을 반환한다.
+`POST /runs`는 선택한 과제의 공개 예제 하나를 실행한다.
 
-C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는 그대로 실행할 수 있다.
+[로컬 학습 목록](http://localhost:5173/exercises)을 연 브라우저의 개발자 도구 콘솔에서 다음 예제를 실행할 수 있다.
 
-| 공통 필드 | 타입 | 의미 |
+[이진 탐색 · 반복](../content/search-binary-iterative/exercise.json)의 기준 코드를 가져와 로그인 없이 공개 예제를 실행한다.
+
+```js
+const exerciseId = 'search-binary-iterative'
+const language = 'python'
+const path = '/api/exercises/' + exerciseId
+const detail = await fetch(path + '?language=' + language).then(r => r.json())
+const query = new URLSearchParams({ language, contentVersion: detail.version })
+const reference = await fetch(path + '/reference?' + query).then(r => r.json())
+
+const body = {
+    exerciseId,
+    language,
+    contentVersion: detail.version,
+    exampleId: detail.publicExamples[0].id,
+    code: reference.code
+}
+
+const csrf = await fetch('/api/auth/csrf').then(r => r.json())
+const response = await fetch('/api/runs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
+    body: JSON.stringify(body)
+})
+console.log(response.status, await response.json())
+```
+
+정상 실행 시 `test.passed`는 `true`이고 `test.actual.stdout`에는 `SEARCH 7`과 `SEARCH -1`이 두 줄로 담긴다.
+
+### 전체 테스트 제출
+
+로그인 후 위 `body`에서 `exampleId`를 빼고 `POST /submissions`로 보내면 전체 테스트를 채점한다.
+
+제출 직전에 [CSRF 토큰](#세션과-csrf)을 다시 조회한다.
+
+서버가 요청을 접수하면 `202 Accepted`와 함께 다음 형식으로 응답한다.
+
+```json
+{
+  "submissionId": "e421b64e-4128-4c3e-a170-01c24dc27926",
+  "jobId": "e421b64e-4128-4c3e-a170-01c24dc27926"
+}
+```
+
+[두 ID는 같은 UUID](architecture.md#제출-id와-작업-id)를 사용한다.
+
+- **채점 진행 상황** — `GET /jobs/{jobId}`
+- **저장된 코드와 결과** — `GET /submissions/{submissionId}`
+
+### 입력 조건
+
+| 필수 공통 필드 | 타입 | 의미 |
 | --- | --- | --- |
 | `exerciseId` | string | 선택한 실습 ID |
 | `contentVersion` | string | 학습 상세에서 받은 `version` |
 | `language` | string | 구현 언어 코드 |
 | `code` | string | 사용자가 작성한 코드 |
 
-| 요청 | 추가 필드 | 서버 처리 |
-| --- | --- | --- |
-| 예제 실행 | `exampleId` (string) | 학습 상세의 `publicExamples[].id` 중 선택한 예제 하나 실행 |
-| 제출 | 없음 | 요청마다 원본 코드를 담은 새 `GRADING` 작업을 등록하고 전체 테스트 실행 |
+예제 실행에는 `publicExamples[].id` 중 하나를 문자열 필드 `exampleId`로 함께 보낸다.
 
-테스트 입력·기대값·사용자 함수를 호출하는 코드는 서버가 등록된 콘텐츠에서 선택한다.
+테스트 입력과 기대 출력, 함수를 호출할 코드는 서버가 해당 버전에서 읽는다.
+
+다음 입력은 접수 전에 `400`으로 거절한다.
+
+- 필수 필드 누락, 빈 문자열 또는 공백뿐인 값
+- 코드에 포함된 NUL 문자(`U+0000`) 또는 짝이 맞지 않는 UTF-16 서로게이트
+
+소스에 역슬래시와 숫자로 적은 `\0`은 허용한다.
 
 <br>
 
@@ -106,7 +183,9 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 
 ### 오늘의 학습 조회
 
-`GET /learning/today`는 한국 시간 오전 6시를 기준으로 학습일을 계산하고 DB에 보관한 해당 날짜의 최초 배정을 반환한다.
+`GET /learning/today`는 현재 학습일에 처음 배정한 과제를 반환한다.
+
+[학습일](architecture.md#오늘의-학습)은 한국 시간 오전 6시에 시작한다.
 
 | 필드 | 의미 |
 | --- | --- |
@@ -115,31 +194,41 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 | `attempted` | 해당 학습일에 배정 과제를 제출한 기록이 있는지 여부 |
 | `completed` | 해당 학습일에 배정 과제의 전체 채점을 통과했는지 여부 |
 
-- **비회원** — `attempted`와 `completed` 모두 `false`
-- **완료** — `completed`가 `true`이면 우선 표시
-- **진행 중** — 제출 기록이 있지만 아직 완료하지 않은 경우에 표시
+비회원에게는 `attempted`와 `completed`가 모두 `false`다.
 
-### 완료 인정 기준
+### 오늘의 학습 완료 조건
 
-- **기준 시각** — 제출 접수 시각을 사용하므로 [오전 6시 전에 접수한 제출](architecture.md#오늘의-학습)은 채점이 늦게 끝나도 전날로 인정
-- **기록 단위** — 회원별·학습일별로 첫 통과 기록만 유지
-- **제외 대상** — 예제 실행, 기준 코드 열람, 배정받지 않은 다른 과제 통과
+지정 과제의 모든 테스트를 처음 통과하면 `completed`가 `true`로 바뀐다.
+
+오전 6시 전에 접수한 제출은 채점이 늦게 끝나도 전날 기록에 반영한다.
+
+예제 실행, 기준 코드 열람, 다른 과제의 정답은 지정 과제의 완료 여부에 영향을 주지 않는다.
 
 ### 연도별 학습 기록 조회
 
-예를 들어 `GET /learning/history?year=2026`은 로그인한 회원의 학습 현황과 2026년에 완료한 날짜를 반환한다.
+`GET /learning/history?year=2026`은 본인의 현재 학습 현황과 2026년 달력 기록을 반환한다.
 
-`year`는 1부터 현재 학습 연도까지 지정할 수 있고, 생략하면 현재 학습 연도를 사용한다.
+**학습 일수에는 지정 과제 외의 문제를 해결한 날도 포함한다.**
 
-| 필드 | 의미 |
+| 현황 필드 | 집계 기준 |
 | --- | --- |
-| `learningDate`, `completedToday` | 서버 학습 날짜·오늘 완료 여부 |
-| `currentStreak` | 오늘 완료 시 오늘부터, 미완료 시 어제부터 이어지는 연속 완료 일수 |
-| `totalCompletedDays` | 선택 연도와 관계없는 오늘까지의 누적 완료 일수 |
-| `year` | 조회 연도 |
-| `days` | 완료 날짜 `learningDate`와 최초 통과 제출 `submissionId` 배열 |
+| `learningDate` | 서버의 현재 학습일 |
+| `completedToday` | 오늘의 지정 과제 완료 여부 |
+| `currentStreak` | 오늘부터 거슬러 센 연속 학습 일수 (오늘 정답이 없으면 어제부터 계산) |
+| `totalCompletedDays` | 오늘까지 한 문제 이상 해결한 학습일 수 |
+| `totalSolvedExercises` | 오늘까지 해결한 과제 수 (언어·버전 중복 제외) |
 
-연도를 바꿔도 연속·누적 일수는 그대로 유지되며 `days`에는 선택한 연도에 완료한 날짜만 포함된다.
+`year`는 1부터 현재 학습 연도까지 지정할 수 있으며 기본값은 현재 학습 연도다.
+
+선택한 연도는 `days`와 `attemptedDates`에만 적용하며 두 목록 모두 최신순이다.
+
+| 달력 필드 | 의미 |
+| --- | --- |
+| `year` | 조회 연도 |
+| `days[].learningDate` | 한 문제 이상 해결한 학습일 |
+| `days[].submissionId` | 해당 학습일의 첫 정답 제출 ID |
+| `days[].solvedCount` | 해당 학습일에 해결한 서로 다른 과제 수 |
+| `attemptedDates` | 제출했지만 한 문제도 해결하지 못한 학습일 목록 |
 
 <br>
 
@@ -153,28 +242,53 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 | 기준 코드 | `exerciseId`, `contentVersion`, `language`, `code` |
 | 제출 페이지 | `content`(제출 요약 배열), `page`, `size`, `totalElements`, `totalPages` |
 | 제출 요약 | `submissionId`, `exerciseId`, `contentVersion`, `language`, `submittedAt`, `job` |
-| 작업 요약 | `jobId`, `status`, `passedCriteria`, `totalCriteria` |
+| 작업 요약 | `jobId`, `status`, `exerciseTitle`, `preparationStatus`, `passedCriteria`, `totalCriteria` |
 | 제출 상세 | 제출 메타데이터와 `code`, 전체 작업 결과 `job` |
 
-### 콘텐츠 공개 범위
+### 학습 목록과 상세 조회
 
-- **목록·상세** — 실습별 최신 등록 버전 사용
-- **학습 상세에서 제외** — 기준 코드, 호출 코드, 공개 예제 외의 테스트 케이스
-- **제출 후 공개 범위** — 본인의 채점 결과에서 처리된 테스트별 입력, 기대 출력, 실제 출력 확인 가능
-- **공개 예제** — `publicExamples`의 각 항목에 `id`, `description`, `input`, `expected` 포함
-- **기준 코드** — 요청한 `contentVersion`에 해당하는 코드 반환
+`GET /exercises`는 과제별 최신 버전을 전체 배열로 반환한다.
 
-### 목록과 페이지 처리
+상세 응답의 `publicExamples`에는 공개 예제의 `id`, `description`, `input`, `expected`만 담긴다.
 
-| 항목 | 학습 목록 | 제출 목록 |
+기준 코드는 `GET /exercises/{exerciseId}/reference`에 `language`와 `contentVersion`을 지정해 따로 조회한다.
+
+함수 호출 코드와 나머지 테스트는 학습 상세에 포함하지 않는다.
+
+본인이 제출한 코드의 채점 결과에서는 처리된 테스트의 입력, 기대 출력, 실제 출력을 확인할 수 있다.
+
+### 제출 목록 조회
+
+`GET /submissions`는 **과제와 학습일 중 한 가지 조건**으로 본인의 제출을 조회한다.
+
+| 조회 범위 | 요청 예시 |
+| --- | --- |
+| 과제별 전체 제출 | `GET /submissions?exerciseId=search-binary-iterative` |
+| 과제별 특정 언어 | `GET /submissions?exerciseId=search-binary-iterative&language=python` |
+| 학습일의 모든 제출 | `GET /submissions?learningDate=2026-12-22` |
+
+12월 22일 기록에는 한국 시간 22일 오전 6시부터 23일 오전 6시 직전까지 접수한 정답과 오답이 모두 포함된다.
+
+접수 시각이 최신인 제출부터 보여 주고, 시각이 같으면 제출 ID의 내림차순으로 정렬한다.
+
+| 선택 매개변수 | 기본값 | 범위 |
 | --- | --- | --- |
-| 조회 방식 | 서버가 전체 배열 반환 | DB에서 최신순으로 한 페이지 조회 |
-| 검색·페이지 처리 | 브라우저에서 분류·이름 검색과 페이지 분할 | 서버에서 과제·언어별로 조회 |
-| 기본 페이지 | 화면에서 페이지당 9개 표시 | `page=0`부터 시작하며 기본값은 `size=10` |
+| `page` | 0 | 0 이상 |
+| `size` | 10 | 1~20 |
+| `language` | 전체 | 과제별 조회에서만 사용 |
 
-제출 목록은 `page`가 음수이거나 `size`가 1~20을 벗어나면 `400`을 반환한다.
+결과가 없거나 마지막 페이지를 넘기면 `content`는 빈 배열이다.
 
-조회 결과가 없거나 마지막 페이지를 넘긴 경우에는 `content`가 빈 배열이다.
+각 제출의 `job.exerciseTitle`은 제출 당시의 제목이다.
+
+컴파일이나 문법 검사 전에 작업이 중단되면 `job.preparationStatus`는 `null`이다.
+
+**400 응답 조건**
+
+- 조회 조건 누락 또는 빈 `exerciseId`
+- `learningDate`와 `exerciseId` 또는 `language`를 함께 지정
+- 날짜 형식(`YYYY-MM-DD`) 오류, 연도가 1 미만인 날짜 또는 미래 학습일
+- 지원하지 않는 언어 코드 또는 범위를 벗어난 페이지 번호·크기
 
 <br>
 
@@ -189,17 +303,19 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 | `preparation` | 컴파일·문법 검사 결과인 `status`, `stdout`, `stderr`, `exitCode`, `message` |
 | `test` | 아래 `tests[]`의 한 항목과 같은 형식의 예제 결과와 통과 여부 |
 
-- **성공·오답·컴파일 실패** — HTTP 200으로 응답하며 준비에 실패하면 `test.actual.status`는 `NOT_EXECUTED`
-- **저장 범위** — 코드와 결과를 DB에 저장하지 않고 작업 ID도 발급하지 않음
-- **화면 복구** — 코드 초안은 브라우저에 유지하고 실행 결과는 새로고침 시 초기화
+오답이나 컴파일 실패에도 HTTP 상태 코드는 `200`이다.
+
+컴파일이나 문법 검사에 실패하면 `test.actual.status`는 `NOT_EXECUTED`다.
+
+예제 실행은 작업 ID를 발급하지 않고 코드와 결과도 DB에 저장하지 않는다.
 
 ### 제출 채점 결과
 
-`POST /submissions`는 접수 즉시 식별자를 반환하고, 제출한 회원은 `GET /jobs/{jobId}`로 결과를 조회한다.
+`POST /submissions`가 반환한 `jobId`로 `GET /jobs/{jobId}`를 호출한다.
 
-대기·채점 중에는 본인 작업의 진행 상황을 서버 메모리에서 조회한다.
-
-제출 목록과 상세에는 채점 종료 후 저장한 결과만 표시하며, 저장 전에 서버가 재시작되면 작업 조회 시 `404`가 반환될 수 있다.
+- **대기·채점 중** — 서버 메모리에서 진행 상황 조회
+- **채점 종료 후** — DB에 저장된 결과를 제출 목록과 상세에 표시
+- **저장 전 서버 재시작** — 작업이 유실되면 `404` 반환
 
 #### 진행 상태와 조회 종료
 
@@ -214,9 +330,9 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 
 테스트별 통과 여부는 `tests[].passed`, 채점 기준별 결과는 `criteria[].status`에서 확인한다.
 
-브라우저는 대기·실행 중인 작업의 응답을 받은 뒤 500ms 후에 다시 조회한다.
+`QUEUED` 또는 `RUNNING`일 때만 다시 조회한다.
 
-완료·실패·통신 오류·화면 이탈 시 조회를 멈추고, 같은 과제에서 학습 탭과 실습 탭을 오갈 때는 조회를 이어 간다.
+웹 화면에서는 응답을 받은 뒤 500ms 후에 다음 요청을 보낸다.
 
 #### 작업 필드
 
@@ -242,7 +358,8 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 
 - **준비 상태** — `SUCCEEDED`, `FAILED`, `TIME_LIMIT_EXCEEDED`, `OUTPUT_LIMIT_EXCEEDED`, `ENVIRONMENT_ERROR`
 - **테스트 실행 상태** — `COMPLETED`, `TIME_LIMIT_EXCEEDED`, `OUTPUT_LIMIT_EXCEEDED`, `ENVIRONMENT_ERROR`, `NOT_EXECUTED`
-- **실행 시간** — `executionTimeNanos`는 나노초 단위이며 미실행 테스트의 종료 코드와 시간은 `null`
+- **실행 시간** — `executionTimeNanos`는 나노초 단위
+- **미실행 테스트** — 종료 코드와 실행 시간은 `null`
 - **기준 상태** — `PENDING`, `RUNNING`, `PASSED`, `FAILED`, `UNAVAILABLE`
 - **통과 조건** — [실행 상태·출력·종료 코드 비교 방법](content.md#채점-기준) 참고
 
@@ -258,5 +375,6 @@ C의 문자 리터럴 `'\0'`처럼 역슬래시와 숫자로 작성한 소스는
 | 401 | 인증 필요 또는 만료·탈퇴한 회원의 인증 |
 | 403 | 접근 거부·CSRF 검증 실패 |
 | 404 | 없는 실습·콘텐츠 버전·작업·제출 또는 본인 소유가 아닌 제출·채점 작업 |
+| 409 | 탈퇴·제출 화면에서 확인한 회원과 현재 로그인 회원이 다름 |
 | 500 | 예상하지 못한 서버 처리 오류 |
 | 503 | 공용 큐가 가득 찬 경우, 예제 시작 대기 5초 초과 또는 예제 실행 환경 장애·중단 |

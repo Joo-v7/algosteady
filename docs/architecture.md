@@ -1,8 +1,10 @@
 # AlgoSteady 아키텍처
 
-공개 예제를 실행하면 서버가 Docker 컨테이너에서 코드를 실행한 뒤 HTTP 응답으로 결과를 바로 돌려준다.
+브라우저에서 **실행**을 누르면 예제 결과가 나올 때까지 요청이 열려 있다.
 
-예제 실행과 제출은 같은 큐와 스레드 풀을 사용하며, PostgreSQL에는 채점이 끝난 제출만 저장한다.
+**제출**을 누르면 서버가 먼저 작업 ID를 돌려주고 브라우저가 그 ID로 채점 진행 상황을 조회한다.
+
+두 요청 모두 [같은 실행 큐](#동시-실행-제한)를 거치지만 DB에 남는 기록은 채점이 끝난 제출뿐이다.
 
 [저장소 구조](#저장소-구조) · [프론트엔드](#프론트엔드) · [백엔드 패키지](#백엔드-패키지) · [실행과 제출](#실행과-제출) · [데이터 모델](#데이터-모델) · [학습 기록](#학습-기록) · [로컬과 서버 구성](#로컬과-서버-구성) · [로그](#로그)
 
@@ -15,41 +17,59 @@
 | [frontend/](../frontend/) | React 화면, Monaco 편집기, API 호출 | 로컬에서는 Vite로 실행하고 서버에서는 Nginx가 `dist/` 제공 |
 | [backend/](../backend/) | Java 21 기반 Spring Boot API와 채점 엔진 | Maven으로 실행 JAR 생성 |
 | [content/](../content/) | 과제 설명, 시각화 단계, 언어별 코드와 테스트 | Maven이 JAR에 포함하고 서버 시작 시 검증 후 DB에 등록 |
-| [runners/](../runners/) | C17과 Python 3.14 실행 이미지의 Dockerfile | 코드 실행을 담당하는 Docker 데몬에서 언어별 이미지 사전 빌드 |
+| [runners/](../runners/) | 언어별 실행 이미지의 Dockerfile | 코드 실행을 담당하는 Docker 데몬에서 언어별 이미지 사전 빌드 |
 | [compose.yaml](../compose.yaml) | 로컬 개발용 DB | 개발 환경에서 PostgreSQL만 실행 |
 | [deploy/](../deploy/) | 서버용 Compose, 백엔드 Dockerfile, Nginx 설정, 환경변수 양식 | 서버에서 백엔드와 DB를 실행하고 호스트 Nginx에 사이트 등록 |
 | [CI](../.github/workflows/ci.yml) | 브랜치와 이벤트에 따른 자동 검증 | 백엔드 테스트와 프론트엔드 검증·빌드를 병렬 실행 |
 | [docs/](./) | 설계와 데이터 형식 | [학습 목록](curriculum.md) · [API 명세](api.md) · [콘텐츠 작성 규격](content.md) |
 
-### 언어별 콘텐츠 구성
+과제 파일은 Maven 빌드 시 JAR에 포함된다.
 
-[고정 배열 스택](../content/stack-array/)은 `exercise.json`에 공통 설명과 시각화 단계를 두고 `c/`와 `python/`에 시작 코드, 기준 코드, 호출 코드와 테스트를 나눠 둔다.
-
-제출 당시의 채점 기준을 보존하기 위해 이미 등록된 버전의 내용이 달라지면 서버 시작을 중단한다.
-
-과제 내용을 수정할 때는 [버전 관리 기준](content.md#등록버전-관리)에 따라 버전을 올리고 JAR를 다시 빌드한다.
+서버가 시작될 때 이미 등록한 버전의 내용이 달라졌다면 [콘텐츠 등록 단계](content.md#기존-db와-내용이-다를-때)에서 시작을 중단한다.
 
 <br>
 
 ## 프론트엔드
 
-[main.tsx](../frontend/src/main.tsx)에서 React 앱과 라우터를 초기화하고, [App.tsx](../frontend/src/App.tsx)에서 로그인 상태와 URL에 따라 페이지를 표시한다.
-
-홈 주소인 `/`로 접속하면 `/exercises`로 이동한다.
+- [main.tsx](../frontend/src/main.tsx) — React 앱과 라우터 초기화
+- [App.tsx](../frontend/src/App.tsx) — 로그인 상태와 URL에 따라 페이지 표시
+- **기본 경로** — `/` 접속 시 `/exercises`로 이동
 
 | 위치 | 책임 |
 | --- | --- |
 | [pages/catalog](../frontend/src/pages/catalog/) | 오늘의 학습, 분류 필터, 과제명 검색, URL 기반 페이지네이션 |
 | [pages/exercise](../frontend/src/pages/exercise/) | 단계별 시각화, 언어 전환, 초안 관리, 예제 실행과 제출 상태 조회 |
-| [pages/submission](../frontend/src/pages/submission/) | 본인의 과제·언어별 제출 목록과 제출 당시 코드·결과 표시 |
-| [auth](../frontend/src/auth/) | 로그인 상태를 확인한 뒤 회원 전용 화면으로 연결 |
+| [pages/submission](../frontend/src/pages/submission/) | 과제별·날짜별 제출 조회, 언어 필터, 제출 당시 코드와 기준별 결과 표시 |
+| [마이페이지](../frontend/src/pages/MyPage.tsx) · [학습 달력](../frontend/src/pages/LearningCalendar.tsx) | 학습 현황, 날짜 선택과 해당 학습일의 제출 기록 표시 |
+| [auth](../frontend/src/auth/) | 탭 간 로그인 상태 재확인과 회원 전용 화면 접근 제어 |
 | [api](../frontend/src/api/) | 요청·응답 타입과 API 호출, 변경 요청의 CSRF 토큰 처리 |
-| [components](../frontend/src/components/) · [presentation](../frontend/src/presentation/) | 헤더·페이지네이션·결과 패널과 날짜·상태 표시 규칙 |
+| [components](../frontend/src/components/) · [presentation](../frontend/src/presentation/) | 헤더·푸터·페이지네이션·제출 표·결과 패널과 언어·날짜·상태 표시 규칙 |
 | [styles](../frontend/src/styles/) | 공통 CSS 변수, 페이지별 스타일, 자료구조와 알고리즘 시각화 스타일 |
 
-[ExerciseWorkspace](../frontend/src/pages/exercise/ExerciseWorkspace.tsx)에서 두 탭의 상태를 함께 관리하므로 학습과 실습을 오갈 때도 작성 중인 코드와 진행 중인 채점이 유지된다.
+### 학습과 실습 전환
+
+[ExerciseWorkspace](../frontend/src/pages/exercise/ExerciseWorkspace.tsx)가 두 탭의 코드와 채점 상태를 함께 관리한다.
 
 [코드 편집기](../frontend/src/pages/exercise/CodeEditor.tsx)는 실습 탭을 처음 열 때 불러온다.
+
+학습 탭으로 돌아가도 작성 중인 코드와 채점 진행 상황은 그대로 유지된다.
+
+언어를 바꾸면 해당 언어의 초안과 마지막 제출 결과를 불러온다.
+
+새 과제 데이터를 가져오지 못하면 이전 언어의 화면을 유지한다.
+
+### 브라우저에 남는 데이터
+
+| 데이터 | 저장 기준 | 다시 열었을 때 |
+| --- | --- | --- |
+| 코드 초안 | 브라우저 프로필, 과제, 버전, 언어 | 로그아웃하거나 계정을 바꿔도 유지 |
+| 마지막 채점 작업 ID | 초안과 같은 기준에 회원 ID 추가 | 해당 회원의 마지막 채점 결과 조회 |
+| 공개 예제 실행 결과 | 현재 화면 | 새로고침하면 초기화 |
+| 달력에서 선택한 날짜 | 현재 화면과 연도 | 화면을 벗어나거나 연도를 바꾸면 초기화 |
+
+학습 내용과 기준 코드는 로그인 없이 볼 수 있다.
+
+학습 목록은 브라우저에서 분류와 이름으로 검색하고 한 페이지에 9개씩 표시한다.
 
 <br>
 
@@ -74,24 +94,20 @@
 
 ### 제출 ID와 작업 ID
 
-접수 시 발급한 UUID로 처리 중에는 메모리에서 진행 상황을 조회하고, 저장 후에는 `submission`에서 같은 제출을 찾는다.
+`submissionId`와 `jobId`는 같은 UUID다.
 
-[SubmissionService](../backend/src/main/java/com/algosteady/submission/service/SubmissionService.java)는 회원과 콘텐츠를 확인하고 접수 시각에 해당하는 학습일의 과제를 배정한다.
-
-[GradingStore](../backend/src/main/java/com/algosteady/judging/service/GradingStore.java)는 채점 종료 후 제출 원본과 `submission_test_result`의 테스트별 결과를 한 트랜잭션에 저장한다.
-
-오늘의 학습을 통과하면 `daily_learning_completion.submission_id`도 이 트랜잭션에서 연결한다.
+1. [SubmissionService](../backend/src/main/java/com/algosteady/submission/service/SubmissionService.java)가 회원과 콘텐츠를 확인하고 접수일의 과제를 배정한다.
+2. 채점 중에는 작업 ID로 메모리에서 진행 상황을 조회한다.
+3. [GradingStore](../backend/src/main/java/com/algosteady/judging/service/GradingStore.java)가 제출 원본과 테스트별 결과를 한 트랜잭션에 저장한다.
+4. 저장 후에는 같은 ID로 `submission`에서 제출을 조회한다.
 
 <br>
 
 ## 실행과 제출
 
-![예제 실행과 제출이 공용 큐와 스레드 풀을 거쳐 처리되는 과정](diagrams/judging.svg)
+예제는 `POST /api/runs`로 요청하고 제출은 `POST /api/submissions`로 접수한다.
 
-| 동작 | 접근 | 실행 범위 | 응답 | DB 저장 |
-| --- | --- | --- | --- | --- |
-| `POST /api/runs` | 비회원도 가능 | 선택한 공개 예제 하나 | 200, 준비·실행 결과 | 없음 |
-| `POST /api/submissions` | 로그인 필요 | 해당 언어의 전체 테스트 | 202, 제출 ID와 작업 ID | 채점 종료 후 원본 코드·최종 상태·결과 |
+[API 명세](api.md#실행제출-본문)에서 요청 예시와 응답 형식을 확인할 수 있다.
 
 ```mermaid
 sequenceDiagram
@@ -130,32 +146,40 @@ sequenceDiagram
 
 ### 동시 실행 제한
 
-[ExecutionPool](../backend/src/main/java/com/algosteady/judging/runner/service/ExecutionPool.java)은 `ThreadPoolExecutor`로 고정 크기의 스레드 풀을 구성하고, 대기 중인 요청은 `ArrayBlockingQueue`에 들어온 순서대로 처리한다.
+[ExecutionPool](../backend/src/main/java/com/algosteady/judging/runner/service/ExecutionPool.java)의 작업 스레드 하나가 한 번에 컨테이너 하나를 실행한다.
 
-각 worker thread는 한 번에 컨테이너 하나를 실행한다.
-
-기본 설정에서는 요청 종류와 관계없이 최대 두 건을 동시에 처리할 수 있다.
+`ThreadPoolExecutor`의 작업 스레드가 모두 바쁘면 새 요청은 `ArrayBlockingQueue`에 들어온 순서대로 기다린다.
 
 | `algosteady.runner` 설정 | 기본값 | 적용 범위 |
 | --- | --- | --- |
-| `worker-count` | 2 | 백엔드 인스턴스당 worker thread 수 |
+| `worker-count` | 2 | 백엔드 한 대의 작업 스레드 수 |
 | `queue-capacity` | 20 | 최대 대기 건수 (포화 시 추가 요청에 HTTP 503 반환) |
 | `execution-wait-timeout` | 5s | 예제 실행 전 최대 대기 시간 (초과 시 실행을 취소하고 HTTP 503 반환) |
 
-제출에는 예제 대기 제한을 적용하지 않으며 컴파일과 테스트에는 별도 시간 제한을 적용한다.
+예제의 5초 제한은 실행을 시작하기 전까지 기다리는 시간이다.
+
+이미 실행 중인 예제와 제출 대기에는 이 제한을 적용하지 않는다.
+
+| [실행 설정](../backend/src/main/resources/application.properties) | 기본값 |
+| --- | --- |
+| 컴파일 또는 문법 검사 | 30초 |
+| 테스트 한 건 | 2초 |
+| 컨테이너 한 개 | CPU 1개 분량, 메모리 512 MiB, 프로세스 128개 |
+| 출력 제한 | 1 MiB |
 
 ### 작업 진행과 복구
 
-브라우저는 제출 접수 시 받은 `jobId`로 채점 진행 상황을 조회한다.
+**현재 구성은 백엔드 한 대를 전제로 한다.**
 
-| 시점 | 처리 방식 |
+제출을 접수한 백엔드의 메모리에 진행 상황이 남기 때문에 다른 인스턴스에서는 저장 전 작업을 조회할 수 없다.
+
+| 상황 | 처리 방식 |
 | --- | --- |
-| 대기·실행 중 | 브라우저가 500ms 후 상태를 다시 조회 |
-| 페이지 새로고침 | 브라우저에 남은 초안과 회원별 마지막 작업 ID로 제출 상태를 복구하고 예제 결과는 초기화 |
-| 제출 목록·상세 조회 | 채점 종료 후 저장한 본인 기록만 조회 |
-| 백엔드 재시작 | 저장 전 작업은 유실될 수 있으며 해당 ID 조회 시 404 반환 |
-
-진행 상황은 요청을 접수한 백엔드의 메모리에 있으므로 현재 구성은 백엔드 한 대를 전제로 한다.
+| 대기·채점 중 | 응답을 받고 500ms 뒤에 다시 조회 |
+| 완료·실패·통신 오류·화면 이탈 | 조회 중단 |
+| 페이지 새로고침 | 회원별 마지막 작업 ID로 상태 조회 |
+| 재제출 접수 실패 | 직전 결과와 작업 ID를 유지하고 오류 표시 |
+| 저장 전 백엔드 재시작 | 작업이 유실되면 해당 ID 조회 시 404 반환 |
 
 ### 코드 실행 환경
 
@@ -163,15 +187,14 @@ sequenceDiagram
 
 1. [RunService](../backend/src/main/java/com/algosteady/judging/service/RunService.java) 또는 [ExecutionWorker](../backend/src/main/java/com/algosteady/judging/service/ExecutionWorker.java)가 접수 당시 콘텐츠 버전에서 테스트 입력을 선택한다.
 2. [Docker Runner](../backend/src/main/java/com/algosteady/judging/runner/)가 작업당 컨테이너 하나를 만들고 입력 폴더를 `/input`에 읽기 전용으로 연결한다.
-3. [LanguageSpec](../backend/src/main/java/com/algosteady/judging/runner/language/LanguageSpec.java)에 따라 C는 GCC로 컴파일하고 Python은 문법을 검사한다.
+3. [LanguageSpec](../backend/src/main/java/com/algosteady/judging/runner/language/LanguageSpec.java)에 따라 언어별로 컴파일이나 문법 검사를 수행한다.
 4. 준비가 끝나면 같은 컨테이너에서 테스트마다 새 프로세스를 시작한다.
 5. 예제와 제출에 [같은 판정 기준](content.md#채점-기준)을 적용하고 채점 진행 상황을 메모리에 반영한다.
 6. 작업이 끝나거나 오류가 발생하면 컨테이너와 임시 폴더를 정리한다.
 
-**실행 제한**
+[DockerExecutionSession](../backend/src/main/java/com/algosteady/judging/runner/infrastructure/DockerExecutionSession.java)이 실행 컨테이너의 네트워크를 차단하고 Docker에 자원 제한을 요청한다.
 
-- [실행 설정](../backend/src/main/resources/application.properties)에서 이미지 이름과 시간·CPU·메모리·프로세스 수·출력량 한도 지정
-- [DockerExecutionSession](../backend/src/main/java/com/algosteady/judging/runner/infrastructure/DockerExecutionSession.java)에서 네트워크를 차단하고 Docker에 자원 제한 요청
+서버에서는 [실행 중인 컨테이너에 실제로 적용된 한도](../deploy/README.md#4-외부-공개-전-확인)를 확인한다.
 
 <br>
 
@@ -194,51 +217,78 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 | `submission` | 채점이 끝난 제출 한 건 | 회원과 접수 당시의 콘텐츠 버전을 참조 |
 | `submission_test_result` | 한 제출의 테스트 한 건 | 제출 ID와 테스트 ID 조합이 유일 |
 | `daily_learning` | 해당 학습일의 공통 과제 | 학습일이 기본 키이며 과제 ID만 저장 |
-| `daily_learning_completion` | 회원이 그날 처음 통과한 제출 | 회원과 학습일 조합이 유일하며 통과한 제출을 참조 |
+| `daily_learning_completion` | 회원이 그날의 지정 과제를 처음 통과한 제출 | 회원과 학습일 조합이 유일하며 통과한 제출을 참조 |
 
-`QUEUED`와 `RUNNING`은 메모리에만 존재하고 `submission.status`에는 `COMPLETED`와 `FAILED`만 들어간다.
+- **메모리에서 관리하는 상태** — `QUEUED`, `RUNNING`
+- **`submission.status`에 저장하는 상태** — `COMPLETED`, `FAILED`
 
-제출 목록은 회원·과제·언어를 조건으로 접수 시각과 ID의 내림차순으로 정렬하며, `submission_member_history` 인덱스도 이 순서를 따른다.
+### 제출 목록 조회
 
-목록에서는 현재 페이지에 해당하는 테스트 ID와 통과 여부를 한 번에 조회하고, 실제 출력은 상세 조회에서 읽는다.
+[제출 목록 API](api.md#제출-목록-조회)는 로그인한 회원의 기록만 조회한다.
+
+- **과제별** — 과제 ID로 조회하고 필요하면 언어로 필터링
+- **날짜별** — 학습일의 시작부터 다음 학습일 직전까지 접수한 모든 제출
+- **정렬** — 접수 시각과 제출 ID의 내림차순
+
+목록에서는 현재 페이지의 테스트 ID와 통과 여부만 한 번에 조회한다.
+
+실제 출력은 제출 상세를 열 때 읽는다.
 
 <br>
 
 ## 학습 기록
 
-### 인증과 데이터 저장
+### 회원과 세션
 
-| 기능 | 처리 위치와 동작 |
+| 시점 | 처리 방식 |
 | --- | --- |
-| 코드 초안 | 같은 브라우저 프로필에서 과제·콘텐츠 버전·언어별로 공유하며 로그아웃 후에도 유지 |
-| 학습 목록 | 브라우저에서 분류·이름으로 검색하고 페이지당 9개씩 표시 |
-| 학습 내용과 기준 코드 | 로그인 없이 조회 가능 |
 | 로그인 | Google OAuth 제공자 ID와 제공자의 사용자 ID 조합으로 회원을 찾고 서버 세션으로 인증 유지 |
 | 재로그인 | [세션 저장소](../backend/src/main/java/com/algosteady/auth/security/MemberSessionRegistry.java)가 내부 회원 ID로 이전 세션을 찾아 만료 처리 |
 | 로그아웃 | 현재 세션 종료 |
 | 회원 탈퇴 | 회원과 본인 제출·채점·학습 기록을 삭제하고 등록된 로그인 세션 만료 |
 
-탈퇴 처리와 제출·채점 결과 저장이 겹칠 때는 회원 레코드에 잠금을 걸어 처리 순서를 조율한다.
+브라우저 탭으로 돌아오거나 다른 탭에서 로그인 상태가 바뀌면 서버에 현재 회원 정보를 다시 요청한다.
+
+제출과 탈퇴 요청에는 [회원 확인 헤더](api.md#회원-확인-헤더)를 보낸다.
+
+탈퇴와 채점 결과 저장이 겹치면 회원 행을 잠가 처리 순서를 조율한다.
 
 ### 오늘의 학습
 
-학습일은 한국 시간 오전 6시에 바뀌며, 날짜와 등록된 과제 ID로 모든 회원에게 공통인 과제를 골라 그날의 첫 배정을 DB에 보관한다.
+학습일은 한국 시간 오전 6시에 시작한다.
 
-**완료 날짜는 제출을 접수한 시각으로 결정한다.**
+[DailyLearning](../backend/src/main/java/com/algosteady/learning/domain/DailyLearning.java)은 날짜와 정렬된 과제 ID 목록으로 그날의 과제를 고른다.
 
-| 예시 시각 | 처리 결과 |
+그날의 첫 배정을 `daily_learning`에 저장하므로 도중에 새 과제가 등록돼도 배정은 유지된다.
+
+**오전 5시 59분에 제출하고 6시 1분에 통과하면 전날 기록에 남는다.**
+
+어느 날의 과제인지는 서버가 제출을 접수한 시각에 결정한다.
+
+1. 모든 채점 기준을 통과하면 `judging`이 `GradingPassedEvent`를 발행한다.
+2. `learning`이 제출한 과제와 접수일의 지정 과제를 대조한다.
+3. 지정 과제의 첫 정답이면 제출과 함께 `daily_learning_completion`에 완료 기록을 저장한다.
+
+이후 제출이 실패해도 오늘의 학습은 완료 상태로 남는다.
+
+### 학습 현황과 달력
+
+오늘의 학습 완료 여부는 `daily_learning_completion`에서 읽는다.
+
+연속·누적 학습 일수는 `submission`에서 회원이 해결한 모든 과제를 학습일별로 묶어 계산한다.
+
+예를 들어 월요일부터 이틀 연속 한 문제씩 해결했다면 수요일 오전 6시에도 연속 학습은 2일이다.
+
+수요일에 오답만 제출하면 달력에는 노란색으로 표시되고, 목요일 오전 6시가 되면 연속 기록은 끊긴다.
+
+| 집계 항목 | 기준 |
 | --- | --- |
-| 오전 5시 59분 | 전날에 배정된 과제의 제출 접수 |
-| 오전 6시 | 새 학습일 시작 |
-| 오전 6시 1분 | 앞서 접수한 제출이 처음으로 전체 채점을 통과하면 전날의 학습 완료로 기록 |
+| 해결한 문제 수 | 제출 당시의 모든 테스트를 통과한 과제 ID 수 |
+| 학습 일수 | 한 문제 이상 해결한 날짜 수 |
+| 달력의 초록색 날짜 | 정답이 하나 이상 있는 날 |
+| 달력의 노란색 날짜 | 제출했지만 정답이 없는 날 |
 
-모든 채점 기준을 통과하면 `judging`이 `GradingPassedEvent`를 발행한다.
-
-`learning`은 제출을 접수한 학습일의 배정 과제인지 확인하고, 첫 통과라면 제출을 저장하는 트랜잭션에서 완료 기록도 저장한다.
-
-- 이후 제출이 실패해도 최초 완료 기록 유지
-- 마이페이지에서 연속·누적 완료 일수와 연간 달력 표시
-- 완료 날짜를 선택하면 처음 통과한 제출의 상세 화면으로 이동
+달력에서 날짜를 선택하면 [날짜별 제출 목록](api.md#제출-목록-조회)을 불러오고 각 제출 ID로 상세 결과를 조회한다.
 
 <br>
 
@@ -263,7 +313,8 @@ Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드�
 
 ![Nginx, Spring Boot, PostgreSQL과 Docker의 연결 구조](diagrams/architecture.svg)
 
-Nginx는 API와 OAuth 요청을 `127.0.0.1:9090`으로 전달하고, 백엔드는 전용 Rootless Docker 데몬에 작업별 실행 컨테이너 생성을 요청한다.
+1. Nginx가 API와 OAuth 요청을 `127.0.0.1:9090`으로 전달한다.
+2. 코드 실행 요청을 받으면 백엔드가 전용 Rootless Docker 데몬에 컨테이너 생성을 요청한다.
 
 [서버용 Compose](../deploy/compose.yaml)는 PostgreSQL이 연결을 받을 준비가 된 뒤 백엔드를 시작한다.
 

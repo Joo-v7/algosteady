@@ -35,6 +35,8 @@
 | 제출 목록 | `GET /submissions` | 로그인 | [과제별 또는 날짜별 조회 조건](#제출-목록-조회) | 200, 본인 제출 페이지 |
 | 제출 상세 | `GET /submissions/{submissionId}` | 로그인 | 없음 | 200, 본인 제출·채점 결과 |
 
+<br>
+
 ### 과제와 언어 선택
 
 1. `GET /exercises`에서 과제의 `id`와 `languages`를 확인한다.
@@ -46,6 +48,8 @@
 <br>
 
 ## 인증과 변경 요청
+
+<br>
 
 ### Google 로그인
 
@@ -60,6 +64,8 @@
 
 두 OAuth 경로는 사이트 루트에서 시작하므로 앞에 `/api`를 붙이지 않는다.
 
+<br>
+
 ### 세션과 CSRF
 
 - **세션 쿠키** — `ALGOSTEADY_SESSION` (`HttpOnly`, `SameSite=Lax`)
@@ -71,6 +77,8 @@
 
 1. 요청 직전에 `GET /auth/csrf`를 호출한다.
 2. 응답의 `headerName`을 헤더 이름으로, `token`을 값으로 전송한다.
+
+<br>
 
 ### 회원 확인 헤더
 
@@ -84,11 +92,15 @@
 - **400** — 필수 헤더 누락 또는 UUID 형식 오류
 - **409** — 헤더의 회원 ID와 로그인한 회원 ID가 다름
 
+<br>
+
 ### 작업 조회 권한
 
 제출한 회원만 자신의 채점 결과를 조회할 수 있다.
 
 로그인하지 않으면 `401`을, 다른 회원의 작업이나 존재하지 않는 ID를 조회하면 `404`를 반환한다.
+
+<br>
 
 ### 로그아웃과 탈퇴
 
@@ -101,6 +113,8 @@
 <br>
 
 ## 실행·제출 본문
+
+<br>
 
 ### 공개 예제 실행
 
@@ -137,6 +151,8 @@ console.log(response.status, await response.json())
 
 정상 실행 시 `test.passed`는 `true`이고 `test.actual.stdout`에는 `SEARCH 7`과 `SEARCH -1`이 두 줄로 담긴다.
 
+<br>
+
 ### 전체 테스트 제출
 
 로그인 후 위 `body`에서 `exampleId`를 빼고 `POST /submissions`로 보내면 전체 테스트를 채점한다.
@@ -156,6 +172,8 @@ console.log(response.status, await response.json())
 
 - **채점 진행 상황** — `GET /jobs/{jobId}`
 - **저장된 코드와 결과** — `GET /submissions/{submissionId}`
+
+<br>
 
 ### 입력 조건
 
@@ -181,6 +199,8 @@ console.log(response.status, await response.json())
 
 ## 오늘의 학습·완료 기록
 
+<br>
+
 ### 오늘의 학습 조회
 
 `GET /learning/today`는 현재 학습일에 처음 배정한 과제를 반환한다.
@@ -196,6 +216,8 @@ console.log(response.status, await response.json())
 
 비회원에게는 `attempted`와 `completed`가 모두 `false`다.
 
+<br>
+
 ### 오늘의 학습 완료 조건
 
 지정 과제의 모든 테스트를 처음 통과하면 `completed`가 `true`로 바뀐다.
@@ -203,6 +225,8 @@ console.log(response.status, await response.json())
 오전 6시 전에 접수한 제출은 채점이 늦게 끝나도 전날 기록에 반영한다.
 
 예제 실행, 기준 코드 열람, 다른 과제의 정답은 지정 과제의 완료 여부에 영향을 주지 않는다.
+
+<br>
 
 ### 연도별 학습 기록 조회
 
@@ -245,6 +269,8 @@ console.log(response.status, await response.json())
 | 작업 요약 | `jobId`, `status`, `exerciseTitle`, `preparationStatus`, `passedCriteria`, `totalCriteria` |
 | 제출 상세 | 제출 메타데이터와 `code`, 전체 작업 결과 `job` |
 
+<br>
+
 ### 학습 목록과 상세 조회
 
 `GET /exercises`는 과제별 최신 버전을 전체 배열로 반환한다.
@@ -256,6 +282,8 @@ console.log(response.status, await response.json())
 함수 호출 코드와 나머지 테스트는 학습 상세에 포함하지 않는다.
 
 본인이 제출한 코드의 채점 결과에서는 처리된 테스트의 입력, 기대 출력, 실제 출력을 확인할 수 있다.
+
+<br>
 
 ### 제출 목록 조회
 
@@ -294,6 +322,8 @@ console.log(response.status, await response.json())
 
 ## 작업 결과
 
+<br>
+
 ### 공개 예제 실행 응답
 
 `POST /runs`는 컴파일이나 문법 검사를 거쳐 선택한 예제 하나의 결과를 바로 반환한다.
@@ -309,6 +339,8 @@ console.log(response.status, await response.json())
 
 예제 실행은 작업 ID를 발급하지 않고 코드와 결과도 DB에 저장하지 않는다.
 
+<br>
+
 ### 제출 채점 결과
 
 `POST /submissions`가 반환한 `jobId`로 `GET /jobs/{jobId}`를 호출한다.
@@ -316,6 +348,8 @@ console.log(response.status, await response.json())
 - **대기·채점 중** — 서버 메모리에서 진행 상황 조회
 - **채점 종료 후** — DB에 저장된 결과를 제출 목록과 상세에 표시
 - **저장 전 서버 재시작** — 작업이 유실되면 `404` 반환
+
+<br>
 
 #### 진행 상태와 조회 종료
 
@@ -334,6 +368,8 @@ console.log(response.status, await response.json())
 
 웹 화면에서는 응답을 받은 뒤 500ms 후에 다음 요청을 보낸다.
 
+<br>
+
 #### 작업 필드
 
 | 필드 | 내용 |
@@ -346,6 +382,8 @@ console.log(response.status, await response.json())
 | `preparation` | 준비 상태·표준 출력·오류 출력·종료 코드·메시지, 준비 전에는 `null` |
 | `tests` | 현재까지 처리한 테스트 결과 배열 |
 | `criteria` | 채점 기준별 진행 상황 배열 |
+
+<br>
 
 ### 테스트와 채점 기준의 세부 필드
 

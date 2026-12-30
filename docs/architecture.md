@@ -14,14 +14,14 @@
 
 | 경로 | 역할 | 빌드와 실행 |
 | --- | --- | --- |
-| [frontend/](../frontend/) | React 화면, Monaco 편집기, API 호출 | 로컬에서는 Vite로 실행하고 서버에서는 Nginx가 `dist/` 제공 |
+| [frontend/](../frontend/) | React 화면, Monaco 편집기, API 호출 | 로컬에서는 Vite로 실행하고 운영 환경에서는 프론트엔드 컨테이너의 Nginx가 `dist/` 제공 |
 | [backend/](../backend/) | Java 21 기반 Spring Boot API와 채점 엔진 | Maven으로 실행 JAR 생성 |
 | [content/](../content/) | 과제 설명, 시각화 단계, 언어별 코드와 테스트 | Maven이 JAR에 포함하고 서버 시작 시 검증 후 DB에 등록 |
 | [runners/](../runners/) | 언어별 실행 이미지의 Dockerfile | 코드 실행을 담당하는 Docker 데몬에서 언어별 이미지 사전 빌드 |
 | [compose.yaml](../compose.yaml) | 로컬 개발용 DB | 개발 환경에서 PostgreSQL만 실행 |
-| [deploy/](../deploy/) | 서버용 Compose, 백엔드 Dockerfile, Nginx 설정, 환경변수 양식 | 서버에서 백엔드와 DB를 실행하고 호스트 Nginx에 사이트 등록 |
-| [CI](../.github/workflows/ci.yml) | 브랜치와 이벤트에 따른 자동 검증 | 백엔드 테스트와 프론트엔드 검증·빌드를 병렬 실행 |
-| [docs/](./) | 설계와 데이터 형식 | [학습 목록](curriculum.md) · [API 명세](api.md) · [콘텐츠 작성 규격](content.md) |
+| [deploy/](../deploy/) | 서버용 Compose, 서비스별 Dockerfile, Nginx 설정, 배포 스크립트 | GHCR에서 두 이미지를 받아 프론트엔드와 백엔드 교체 |
+| [CI/CD](../.github/workflows/ci-cd.yml) | 자동 검증과 수동 배포 | 백엔드와 프론트엔드를 병렬로 검증하고 배포를 요청한 경우에만 서버에 반영 |
+| [docs/](./) | 설계와 검증 기준 | [학습 목록](curriculum.md) · [API 명세](api.md) · [과제 작성 규칙](content.md) · [테스트](testing.md) |
 
 과제 파일은 Maven 빌드 시 JAR에 포함된다.
 
@@ -206,7 +206,7 @@ sequenceDiagram
 
 [DockerExecutionSession](../backend/src/main/java/com/algosteady/judging/runner/infrastructure/DockerExecutionSession.java)이 실행 컨테이너의 네트워크를 차단하고 Docker에 자원 제한을 요청한다.
 
-서버에서는 [실행 중인 컨테이너에 실제로 적용된 한도](../deploy/README.md#4-외부-공개-전-확인)를 확인한다.
+서버에서는 [채점 컨테이너에 실제로 적용된 한도](../deploy/README.md#채점-환경)를 확인한다.
 
 <br>
 
@@ -251,8 +251,6 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 <br>
 
 ## 학습 기록
-
-<br>
 
 ### 회원과 세션
 
@@ -317,17 +315,12 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 | 항목 | 로컬 개발 | 서버 배포 |
 | --- | --- | --- |
 | Spring 프로필 | `dev` | `prod` |
-| 웹 화면 | Vite가 `localhost:5173`에서 제공 | 호스트 Nginx가 `/var/www/algosteady/`의 React 빌드 파일 제공 |
+| 웹 화면 | Vite가 `localhost:5173`에서 제공 | 프론트엔드 이미지에 포함된 Nginx가 React 빌드 파일 제공 |
 | 백엔드 | 호스트에서 Java 21로 실행 | 백엔드 컨테이너에서 `app.jar` 실행 |
 | DB 연결 | `localhost:5432` | Compose 내부 서비스 주소 `postgres:5432` |
 | 코드 실행 | 로컬 Docker 데몬 | `algosteady` 계정의 전용 Rootless Docker 데몬 |
 
 Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드로 전달한다.
-
-**[로컬 실행](development.md#로컬-실행) 준비**
-
-- 터미널이나 IntelliJ 실행 구성에 DB·OAuth 환경변수와 활성 프로필 지정
-- Windows에서는 Docker Runner에 필요한 POSIX 파일 권한을 사용할 수 있도록 WSL2 등 Linux 환경에서 실행
 
 <br>
 
@@ -335,12 +328,15 @@ Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드�
 
 ![Nginx, Spring Boot, PostgreSQL과 Docker의 연결 구조](diagrams/architecture.svg)
 
-1. Nginx가 API와 OAuth 요청을 `127.0.0.1:9090`으로 전달한다.
-2. 코드 실행 요청을 받으면 백엔드가 전용 Rootless Docker 데몬에 컨테이너 생성을 요청한다.
+1. [호스트 Nginx](../deploy/nginx.conf)가 HTTPS 연결을 처리하고 AlgoSteady 도메인의 요청을 `127.0.0.1:18080`으로 보낸다.
+2. [프론트엔드 Nginx](../deploy/frontend/nginx.conf)가 React 화면을 제공하고 API와 OAuth 요청은 `backend:9090`으로 보낸다.
+3. 백엔드는 `postgres:5432`에 연결하고 코드 실행에 필요한 임시 컨테이너를 전용 Rootless Docker 데몬에 요청한다.
 
 [서버용 Compose](../deploy/compose.yaml)는 PostgreSQL이 연결을 받을 준비가 된 뒤 백엔드를 시작한다.
 
-백엔드 포트는 호스트의 루프백 주소에만 열고 PostgreSQL에는 Compose 내부 네트워크로 연결한다.
+호스트에 연결한 포트는 프론트엔드의 `127.0.0.1:18080 → 8080` 하나다.
+
+백엔드는 프론트엔드와 `web` 네트워크를, PostgreSQL과 `default` 네트워크를 공유한다.
 
 <br>
 
@@ -348,11 +344,11 @@ Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드�
 
 | 자원 | 공유 방식 | 이유와 제약 |
 | --- | --- | --- |
-| Docker 소켓 | [백엔드 이미지](../deploy/Dockerfile)의 Docker CLI가 `/var/run/docker.sock`을 통해 호스트의 전용 데몬에 명령 전달 | 데몬 전체를 제어할 수 있어 백엔드에만 연결 |
+| Docker 소켓 | [백엔드 이미지](../deploy/backend/Dockerfile)의 Docker CLI가 `/var/run/docker.sock`을 통해 호스트의 전용 데몬에 명령 전달 | 데몬 전체를 제어할 수 있어 백엔드에만 연결 |
 | 작업 폴더 | 호스트와 백엔드에 `RUNNER_WORKSPACE`를 같은 절대 경로로 연결하고 JVM 임시 폴더로 사용 | 호스트 데몬이 백엔드에서 만든 소스 파일을 같은 경로에서 읽어야 함 |
-| 정적 파일 | 호스트에 [Nginx 사이트 설정](../deploy/nginx.conf)을 등록하고 React 빌드 결과물을 정적 파일 경로로 복사 | 브라우저가 요청한 화면과 파일을 Nginx에서 직접 제공 |
+| 정적 파일 | [프론트엔드 이미지](../deploy/frontend/Dockerfile)에 React 빌드 결과물과 내부 Nginx 설정 포함 | 호스트의 정적 파일 경로에 의존하지 않음 |
 
-[재배포](../deploy/README.md#재배포)할 때는 PostgreSQL을 유지한 채 백엔드 한 개를 교체하므로 API가 잠시 중단될 수 있다.
+[재배포](../deploy/README.md#재배포)할 때는 PostgreSQL을 유지한 채 프론트엔드와 백엔드를 교체하므로 서비스가 잠시 중단될 수 있다.
 
 <br>
 
@@ -384,4 +380,4 @@ Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드�
 | --- | --- | --- | --- |
 | `LOGGING_FILE_PATH` | 로그 저장 경로 | `logs` | `/app/logs` |
 | `ALGOSTEADY_INSTANCE_NAME` | 실행 인스턴스 이름 | `default` | `backend` |
-| `ALGOSTEADY_RELEASE_VERSION` | 로그에 표시할 배포 버전 | `local` | 기본값 사용 |
+| `ALGOSTEADY_RELEASE_VERSION` | 로그에 표시할 배포 버전 | `local` | 배포한 커밋의 SHA |

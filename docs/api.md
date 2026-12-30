@@ -1,8 +1,8 @@
 # AlgoSteady API
 
-로컬 기본 주소는 `http://localhost:9090/api`다.
+모든 API 경로는 `/api`로 시작한다.
 
-로그인 없이 [학습 목록](http://localhost:9090/api/exercises)을 조회하거나 공개 예제를 실행할 수 있다.
+로그인 없이 학습 목록을 조회하거나 공개 예제를 실행할 수 있다.
 
 코드를 제출하려면 로그인한 뒤 [CSRF 헤더](#세션과-csrf)를 포함해 `POST /submissions`를 호출한다.
 
@@ -12,7 +12,9 @@
 
 ## 엔드포인트
 
-표의 경로는 기본 주소를 기준으로 하며, 별도 표시가 없는 쿼리 매개변수는 필수다.
+표에서는 공통 경로 `/api`를 생략했다.
+
+별도 표시가 없는 쿼리 매개변수는 필수다.
 
 요청과 응답 본문은 JSON 형식이며 `204` 응답에는 본문이 없다.
 
@@ -48,8 +50,6 @@
 <br>
 
 ## 인증과 변경 요청
-
-<br>
 
 ### Google 로그인
 
@@ -114,13 +114,11 @@
 
 ## 실행·제출 본문
 
-<br>
-
 ### 공개 예제 실행
 
 `POST /runs`는 선택한 과제의 공개 예제 하나를 실행한다.
 
-[로컬 학습 목록](http://localhost:5173/exercises)을 연 브라우저의 개발자 도구 콘솔에서 다음 예제를 실행할 수 있다.
+학습 목록을 연 브라우저의 개발자 도구 콘솔에서 다음 예제를 실행할 수 있다.
 
 [이진 탐색 · 반복](../content/search-binary-iterative/exercise.json)의 기준 코드를 가져와 로그인 없이 공개 예제를 실행한다.
 
@@ -198,8 +196,6 @@ console.log(response.status, await response.json())
 <br>
 
 ## 오늘의 학습·완료 기록
-
-<br>
 
 ### 오늘의 학습 조회
 
@@ -321,8 +317,6 @@ console.log(response.status, await response.json())
 <br>
 
 ## 작업 결과
-
-<br>
 
 ### 공개 예제 실행 응답
 

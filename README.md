@@ -13,7 +13,7 @@
   <a href="#주요-기능">주요 기능</a> ·
   <a href="#시스템-아키텍처">아키텍처</a> ·
   <a href="#주요-설계-결정">설계 결정</a> ·
-  <a href="docs/development.md">로컬 실행</a>
+  <a href="#cicd">CI/CD</a>
 </p>
 
 <br>
@@ -33,8 +33,6 @@ AlgoSteady에서는 자료구조와 알고리즘을 단계별로 살펴보고 �
 <br>
 
 ## 주요 기능
-
-<br>
 
 ### 예제는 통과했는데 제출하면 왜 틀릴까요?
 
@@ -101,7 +99,7 @@ AlgoSteady에서는 자료구조와 알고리즘을 단계별로 살펴보고 �
 
 ![과제별 제출 기록과 통과한 채점 기준 수](docs/images/submission.png)
 
-![학습 현황과 연간 학습 달력](docs/images/mypage.png)
+![학습 현황과 연간 학습 달력, 선택한 날짜의 제출 기록](docs/images/mypage.png)
 
 </details>
 
@@ -127,7 +125,7 @@ AlgoSteady에서는 자료구조와 알고리즘을 단계별로 살펴보고 �
 | 데이터베이스 | PostgreSQL 18, Flyway |
 | 테스트 | JUnit, Mockito, MockMvc, Testcontainers, `node:test` |
 | 코드 실행 및 배포 | Docker, Docker Compose, Nginx |
-| CI | GitHub Actions |
+| CI/CD | [GitHub Actions](.github/workflows/ci-cd.yml), GitHub Container Registry (GHCR) |
 
 <br>
 
@@ -135,7 +133,9 @@ AlgoSteady에서는 자료구조와 알고리즘을 단계별로 살펴보고 �
 
 ![브라우저에서 Nginx를 거쳐 Spring Boot에 요청하고 PostgreSQL과 Docker를 사용하는 서버 구성](docs/diagrams/architecture.svg)
 
-Nginx는 React 앱의 정적 파일을 제공하고 API와 로그인 요청을 Spring Boot로 전달합니다.
+호스트 Nginx가 HTTPS 연결을 처리하고 도메인에 따라 요청을 각 프로젝트로 보냅니다.
+
+AlgoSteady의 프론트엔드 컨테이너는 React 화면을 제공하고 API와 로그인 요청을 Spring Boot로 전달합니다.
 
 Spring Boot는 과제와 제출 기록을 PostgreSQL에 저장하고, 사용자 코드를 실행할 때 Docker 컨테이너를 생성합니다.
 
@@ -166,8 +166,6 @@ Spring Boot는 과제와 제출 기록을 PostgreSQL에 저장하고, 사용자 
 <br>
 
 ## 주요 설계 결정
-
-<br>
 
 ### 예제 실행과 제출이 큐를 공유하는 이유
 
@@ -211,6 +209,24 @@ Spring Boot는 과제와 제출 기록을 PostgreSQL에 저장하고, 사용자 
 
 <br>
 
+## CI/CD
+
+[GitHub Actions](.github/workflows/ci-cd.yml)에서 프론트엔드와 백엔드를 병렬로 검증합니다.
+
+| 실행 시점 | 검증 범위 | 운영 배포 |
+| --- | --- | --- |
+| `dev` 푸시 | 프론트엔드와 백엔드 기본 검증 | 없음 |
+| `main` 대상 PR 또는 `main` 푸시 | 전체 과제의 언어별 채점까지 검증 | 없음 |
+| 수동 실행 | 전체 검증 | `main`에서 **Deploy to production**을 선택한 경우에만 진행 |
+
+배포할 때는 검증을 통과한 커밋으로 두 이미지를 빌드해 GitHub Container Registry(GHCR)에 게시합니다.
+
+서버는 각 이미지의 다이제스트로 배포할 버전을 지정해 프론트엔드와 백엔드만 교체합니다.
+
+[검증 항목](docs/testing.md) · [이미지 배포와 복구](deploy/README.md)
+
+<br>
+
 ## 관련 문서
 
-[프로젝트 구조 및 설계](docs/architecture.md) · [API 명세](docs/api.md) · [콘텐츠 작성 규격](docs/content.md) · [로컬 실행 및 테스트](docs/development.md) · [서버 배포](deploy/README.md)
+[프로젝트 구조 및 설계](docs/architecture.md) · [API 명세](docs/api.md) · [과제 작성과 채점 규칙](docs/content.md) · [학습 목록](docs/curriculum.md)

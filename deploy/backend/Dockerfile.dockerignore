@@ -1,0 +1,6 @@
+**
+!backend/mvnw
+!backend/pom.xml
+!backend/.mvn/**
+!backend/src/main/**
+!content/**

@@ -1,7 +1,7 @@
 # Compose에서 컨테이너와 기본 네트워크, 볼륨을 묶는 프로젝트 이름
 name: algosteady
 
-# 서버에서 상시 실행할 PostgreSQL과 Spring Boot 백엔드
+# 이미지 주소와 배포 버전은 Actions에서 확정하고 운영 설정은 서버에서 읽는다.
 services:
   postgres:
     # PostgreSQL은 지정된 버전의 이미지를 사용
@@ -25,9 +25,7 @@ services:
       driver: local
 
   backend:
-    # 이 디렉터리의 Dockerfile과 app.jar로 백엔드 이미지 빌드
-    build: .
-    image: algosteady-backend:local
+    image: ${BACKEND_IMAGE}
     restart: unless-stopped
     # PostgreSQL 상태 확인을 통과한 뒤 백엔드 시작
     depends_on:
@@ -43,7 +41,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID is required}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET is required}
       FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL is required}
-      # 호스트 Nginx가 전달한 요청 주소와 프로토콜을 Spring에서 사용
+      # 두 프록시를 거쳐도 브라우저가 접속한 주소와 프로토콜을 사용
       SERVER_FORWARD_HEADERS_STRATEGY: framework
       # 백엔드의 Docker CLI가 아래에서 연결한 소켓을 통해 전용 데몬에 요청
       DOCKER_HOST: unix:///var/run/docker.sock
@@ -51,9 +49,7 @@ services:
       JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=${RUNNER_WORKSPACE:?RUNNER_WORKSPACE is required}
       LOGGING_FILE_PATH: /app/logs
       ALGOSTEADY_INSTANCE_NAME: backend
-    ports:
-      # 호스트 Nginx가 서버의 127.0.0.1:9090으로 접속하면 컨테이너의 9090에 전달
-      - "127.0.0.1:9090:9090"
+      ALGOSTEADY_RELEASE_VERSION: "${GITHUB_SHA}"
     volumes:
       - type: bind
         # 호스트의 AlgoSteady 전용 Rootless Docker 소켓을 백엔드에 연결
@@ -71,6 +67,23 @@ services:
       - ./logs:/app/logs
     logging:
       driver: local
+    networks: [default, web]
+
+  frontend:
+    image: ${FRONTEND_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      # 호스트 Nginx의 AlgoSteady 진입점
+      - "127.0.0.1:18080:8080"
+    networks: [web]
+    logging:
+      driver: local
+
+# 기존 DB 네트워크는 유지하고 프론트엔드는 백엔드와만 연결
+networks:
+  web:
 
 volumes:
   # 위의 PostgreSQL 서비스에서 사용하는 데이터 볼륨

@@ -16,6 +16,8 @@ macOS 또는 Linux에서 Bash나 Zsh 터미널 두 개를 열고 각각 저장�
 
 첫 번째 터미널에서 1~3단계를 진행합니다.
 
+<br>
+
 ### 1. 환경변수 준비
 
 저장소 루트에 `.env`가 없다면 예시 파일을 복사한 뒤 아래 항목을 채우세요.
@@ -36,6 +38,8 @@ cp -n .env.example .env
 
 브라우저가 `5173` 포트로 돌아오면 Vite가 로그인 요청을 백엔드로 전달합니다.
 
+<br>
+
 ### 2. DB와 실행 이미지 준비
 
 ```bash
@@ -43,6 +47,8 @@ docker compose up -d --wait postgres
 docker build -t algosteady-runner-c:14.4.0 runners/c
 docker build -t algosteady-runner-python:3.14.10 runners/python
 ```
+
+<br>
 
 ### 3. 백엔드 실행
 
@@ -57,6 +63,8 @@ SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
 ```
 
 백엔드 로그에 `Started BackendApplication`이 표시되면 터미널을 열어 둡니다.
+
+<br>
 
 ### 4. 두 번째 터미널에서 프론트엔드 실행
 
@@ -75,6 +83,8 @@ cd frontend
 npm ci
 npm run dev
 ```
+
+<br>
 
 ### 5. 동작 확인
 
@@ -102,6 +112,8 @@ SEARCH -1
 
 두 풀이가 모두 정답이어도 해결한 문제 수는 한 번만 늘어납니다.
 
+<br>
+
 ### 6. 로컬 실행 종료
 
 프론트엔드와 백엔드 터미널에서 각각 `Ctrl+C`를 누릅니다.
@@ -111,6 +123,8 @@ SEARCH -1
 ```bash
 docker compose stop postgres
 ```
+
+<br>
 
 ### 실행 중 문제가 생길 때
 

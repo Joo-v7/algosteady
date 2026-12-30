@@ -46,6 +46,8 @@
 | [components](../frontend/src/components/) · [presentation](../frontend/src/presentation/) | 헤더·푸터·페이지네이션·제출 표·결과 패널과 언어·날짜·상태 표시 규칙 |
 | [styles](../frontend/src/styles/) | 공통 CSS 변수, 페이지별 스타일, 자료구조와 알고리즘 시각화 스타일 |
 
+<br>
+
 ### 학습과 실습 전환
 
 [ExerciseWorkspace](../frontend/src/pages/exercise/ExerciseWorkspace.tsx)가 두 탭의 코드와 채점 상태를 함께 관리한다.
@@ -57,6 +59,8 @@
 언어를 바꾸면 해당 언어의 초안과 마지막 제출 결과를 불러온다.
 
 새 과제 데이터를 가져오지 못하면 이전 언어의 화면을 유지한다.
+
+<br>
 
 ### 브라우저에 남는 데이터
 
@@ -91,6 +95,8 @@
 | `auth` | Google OAuth 로그인, 세션·CSRF, 현재 회원 조회·로그아웃·탈퇴 API |
 | `member` | 회원 등록, 프로필 갱신, 계정 삭제 |
 | `common` | 공통 오류 응답과 연결 종료 처리 |
+
+<br>
 
 ### 제출 ID와 작업 ID
 
@@ -144,6 +150,8 @@ sequenceDiagram
     end
 ```
 
+<br>
+
 ### 동시 실행 제한
 
 [ExecutionPool](../backend/src/main/java/com/algosteady/judging/runner/service/ExecutionPool.java)의 작업 스레드 하나가 한 번에 컨테이너 하나를 실행한다.
@@ -167,6 +175,8 @@ sequenceDiagram
 | 컨테이너 한 개 | CPU 1개 분량, 메모리 512 MiB, 프로세스 128개 |
 | 출력 제한 | 1 MiB |
 
+<br>
+
 ### 작업 진행과 복구
 
 **현재 구성은 백엔드 한 대를 전제로 한다.**
@@ -180,6 +190,8 @@ sequenceDiagram
 | 페이지 새로고침 | 회원별 마지막 작업 ID로 상태 조회 |
 | 재제출 접수 실패 | 직전 결과와 작업 ID를 유지하고 오류 표시 |
 | 저장 전 백엔드 재시작 | 작업이 유실되면 해당 ID 조회 시 404 반환 |
+
+<br>
 
 ### 코드 실행 환경
 
@@ -222,6 +234,8 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 - **메모리에서 관리하는 상태** — `QUEUED`, `RUNNING`
 - **`submission.status`에 저장하는 상태** — `COMPLETED`, `FAILED`
 
+<br>
+
 ### 제출 목록 조회
 
 [제출 목록 API](api.md#제출-목록-조회)는 로그인한 회원의 기록만 조회한다.
@@ -238,6 +252,8 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 
 ## 학습 기록
 
+<br>
+
 ### 회원과 세션
 
 | 시점 | 처리 방식 |
@@ -252,6 +268,8 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 제출과 탈퇴 요청에는 [회원 확인 헤더](api.md#회원-확인-헤더)를 보낸다.
 
 탈퇴와 채점 결과 저장이 겹치면 회원 행을 잠가 처리 순서를 조율한다.
+
+<br>
 
 ### 오늘의 학습
 
@@ -270,6 +288,8 @@ ERD에는 DB에 정의된 외래 키 관계만 표시했다.
 3. 지정 과제의 첫 정답이면 제출과 함께 `daily_learning_completion`에 완료 기록을 저장한다.
 
 이후 제출이 실패해도 오늘의 학습은 완료 상태로 남는다.
+
+<br>
 
 ### 학습 현황과 달력
 
@@ -309,6 +329,8 @@ Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드�
 - 터미널이나 IntelliJ 실행 구성에 DB·OAuth 환경변수와 활성 프로필 지정
 - Windows에서는 Docker Runner에 필요한 POSIX 파일 권한을 사용할 수 있도록 WSL2 등 Linux 환경에서 실행
 
+<br>
+
 ### 서버의 요청 경로
 
 ![Nginx, Spring Boot, PostgreSQL과 Docker의 연결 구조](diagrams/architecture.svg)
@@ -320,6 +342,8 @@ Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드�
 
 백엔드 포트는 호스트의 루프백 주소에만 열고 PostgreSQL에는 Compose 내부 네트워크로 연결한다.
 
+<br>
+
 ### 호스트와 컨테이너의 연결
 
 | 자원 | 공유 방식 | 이유와 제약 |
@@ -329,6 +353,8 @@ Vite와 Nginx는 모두 `/api`, `/oauth2`, `/login/oauth2` 요청을 백엔드�
 | 정적 파일 | 호스트에 [Nginx 사이트 설정](../deploy/nginx.conf)을 등록하고 React 빌드 결과물을 정적 파일 경로로 복사 | 브라우저가 요청한 화면과 파일을 Nginx에서 직접 제공 |
 
 [재배포](../deploy/README.md#재배포)할 때는 PostgreSQL을 유지한 채 백엔드 한 개를 교체하므로 API가 잠시 중단될 수 있다.
+
+<br>
 
 ### 환경별 설정
 

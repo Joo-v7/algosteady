@@ -27,6 +27,8 @@ Nginx는 `sites-enabled/*` 설정을 읽는 구성을 기준으로 한다.
 
 ## 배포 준비
 
+<br>
+
 ### 1. 서버 디렉터리 준비
 
 `algosteady` 계정에 Rootless Docker가 구성되어 있어야 한다.
@@ -50,6 +52,8 @@ chmod 700 /home/algosteady/app
 
 드라이버가 `none`이거나 자원 제한 경고가 나오면 제한이 적용될 때까지 실행 API 공개를 보류한다.
 
+<br>
+
 ### 2. 배포 파일 전송
 
 같은 소스에서 [백엔드 전체 검증](../docs/development.md#전체-검증)과 [프론트엔드 빌드](../docs/development.md#프론트엔드-검증)를 마친다.
@@ -65,6 +69,8 @@ chmod 700 /home/algosteady/app
 | 언어별 실행 이미지 소스 | `runners/c/`, `runners/python/` |
 
 `content/`는 백엔드 JAR에 포함되므로 별도로 전송할 필요가 없다.
+
+<br>
 
 ### 3. 운영 환경변수 설정
 
@@ -124,6 +130,8 @@ docker compose ps
 docker compose logs --tail=50 backend
 ```
 
+<br>
+
 ### 실행 후 확인
 
 `docker compose ps`에서 백엔드가 `Up`이어도 Spring Boot는 아직 시작 중일 수 있다.
@@ -164,6 +172,8 @@ check_algosteady_api
 
 ## Nginx 연결
 
+<br>
+
 ### 1. 관리자 계정에서 사이트 최초 등록
 
 저장소의 `nginx.conf`는 내부 연결을 확인하는 HTTP 설정이다.
@@ -177,12 +187,16 @@ sudo ln -s /etc/nginx/sites-available/algosteady /etc/nginx/sites-enabled/algost
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
+<br>
+
 ### 2. `algosteady` 계정에서 프론트엔드 반영
 
 ```bash
 cp -R /home/algosteady/app/frontend/dist/. /var/www/algosteady/
 chmod -R u=rwX,go=rX /var/www/algosteady
 ```
+
+<br>
 
 ### 3. 브라우저에서 확인
 
@@ -194,6 +208,8 @@ chmod -R u=rwX,go=rX /var/www/algosteady
 | 존재하지 않는 `/assets/` 파일 | HTTP 404 반환 |
 | `/api/exercises` | 백엔드가 학습 목록을 JSON으로 반환 |
 | 고정 배열 스택의 공개 예제 | 언어별 기준 코드로 실행하면 통과하며 제출 기록은 그대로 유지 |
+
+<br>
 
 ### 4. 외부 공개 전 확인
 
@@ -229,6 +245,8 @@ chmod -R u=rwX,go=rX /var/www/algosteady
 
 ## 재배포
 
+<br>
+
 ### 1. 교체 전 확인
 
 백엔드를 교체하면 메모리에 남아 있는 채점 작업이 사라질 수 있다.
@@ -248,6 +266,8 @@ chmod -R u=rwX,go=rX /var/www/algosteady
 
 운영 `.env`, PostgreSQL 컨테이너와 데이터 볼륨은 그대로 둔다.
 
+<br>
+
 ### 2. 백엔드 교체
 
 새 `app.jar`와 `frontend/dist/`를 전송한 뒤 `algosteady` 계정에서 실행한다.
@@ -260,6 +280,8 @@ docker compose build backend
 docker compose up -d --no-deps --force-recreate backend
 docker compose logs --tail=50 backend
 ```
+
+<br>
 
 ### 3. 프론트엔드 교체
 
@@ -283,6 +305,8 @@ cd /home/algosteady/app
 )
 ```
 
+<br>
+
 ### 4. 반영 확인
 
 [컨테이너 상태와 시작 로그](#실행-후-확인)를 확인한다.
@@ -295,6 +319,8 @@ Nginx 설정도 바뀌었다면 관리자 계정에서 다음 두 단계를 진�
 기존 탭을 새로고침하고 [학습 목록과 예제 실행](#3-브라우저에서-확인)을 확인한다.
 
 로그인한 뒤 [제출 기록과 마이페이지](../docs/development.md#5-동작-확인)에서 같은 풀이를 조회할 수 있는지 확인한다.
+
+<br>
 
 ### 교체 실패 시
 
